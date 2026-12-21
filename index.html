@@ -3,23 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MeuIR Invest — Carteira 2020–2026 (v3.1)</title>
-  <!-- Tailwind CSS via CDN -->
+  <title>MeuIR Invest — Carteira 2020–2026</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- Chart.js 4.4.1 via CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'sans-serif'] }
-        }
-      }
+      theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } }
     };
   </script>
   <style>
@@ -32,59 +26,39 @@
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen pb-24 md:pb-10 transition-colors duration-200">
 
-  <!-- Toast de Notificação -->
   <div id="toast" class="fixed top-4 right-4 z-50 hidden bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl border border-slate-700/60 dark:border-emerald-400/40 fade-in"></div>
 
-  <!-- Cabeçalho Fixo -->
   <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-sm shadow-sm shrink-0">
-          IR
-        </div>
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-sm shadow-sm shrink-0">IR</div>
         <div class="min-w-0">
           <h1 class="text-sm sm:text-base font-extrabold leading-tight truncate">MeuIR <span class="text-emerald-600 dark:text-emerald-400">Invest</span></h1>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">B3 + Avenue • 2020–2026</p>
+          <p id="cloudStatusLabel" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Offline (localStorage)</p>
         </div>
       </div>
-
-      <!-- Navegação Superior Desktop -->
       <nav id="desktopNav" class="hidden md:flex items-center gap-1"></nav>
-
-      <!-- Ações -->
-      <div class="flex items-center gap-2 shrink-0">
-        <button onclick="toggleTheme()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 flex items-center justify-center text-sm transition" title="Alternar tema claro/escuro">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="openAuthModal()" class="px-2.5 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-semibold transition">Conta</button>
+        <button onclick="pushToSupabase()" class="hidden sm:inline-flex items-center px-2.5 h-9 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition">Salvar Nuvem</button>
+        <button onclick="openCorpEventModal()" class="px-2.5 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">+ Evento</button>
+        <button onclick="toggleTheme()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 flex items-center justify-center text-sm transition" title="Alternar tema">
           <span id="themeIcon">🌙</span>
         </button>
-        <button onclick="openCorpEventModal()" class="px-3 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition whitespace-nowrap">
-          + Bonificação / Evento
-        </button>
-        <button onclick="resetData()" class="px-3 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold transition whitespace-nowrap">
-          Restaurar
-        </button>
+        <button onclick="resetData()" class="px-2.5 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold transition">Restaurar</button>
       </div>
     </div>
   </header>
 
-  <!-- Conteúdo Principal -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
 
-    <!-- ==================== 1. ABA RESUMO ==================== -->
     <section id="tab-resumo" class="tab-panel fade-in space-y-5">
-      <!-- Filtros em Pills por Corretora -->
       <div id="brokerPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
 
-      <!-- Hero Card Escuro (#1e2229) -->
       <div class="rounded-2xl p-5 sm:p-6 shadow-lg border border-slate-800 text-white relative overflow-hidden" style="background-color:#1e2229;">
-        <div class="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-amber-400/10 blur-2xl pointer-events-none"></div>
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 relative">
           <div class="flex items-center gap-3.5">
-            <!-- Cofrinho Dourado SVG -->
-            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center shrink-0">
-              <svg class="w-7 h-7 sm:w-8 sm:h-8 text-amber-400" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M19.83 7.5L22 6l-1.17-3L18 4.17C16.82 3.43 15.46 3 14 3H9C5.13 3 2 6.13 2 10c0 2.38 1.19 4.47 3 5.74V19a1 1 0 001 1h2a1 1 0 001-1v-1h4v1a1 1 0 001 1h2a1 1 0 001-1v-2.26c1.24-.87 2.18-2.12 2.63-3.59l1.37-.35a1 1 0 00.75-.97v-2.5a1 1 0 00-.75-.97l-1.17-.3zM14 9a1 1 0 110-2 1 1 0 010 2z"/>
-              </svg>
-            </div>
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center shrink-0 text-2xl">🐷</div>
             <div>
               <p class="text-xs text-slate-400 font-medium">Patrimônio total (posições abertas)</p>
               <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mt-0.5">
@@ -93,7 +67,6 @@
               </div>
             </div>
           </div>
-
           <div class="sm:text-right border-t sm:border-t-0 border-slate-700/70 pt-3 sm:pt-0">
             <p class="text-xs text-slate-400 font-medium">Valor investido (custo de aquisição)</p>
             <p id="heroInvestido" class="text-lg sm:text-xl font-bold text-slate-100 mt-0.5">R$ 0,00</p>
@@ -102,7 +75,6 @@
         </div>
       </div>
 
-      <!-- Distribuição por Corretora (Custódia Real) -->
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
         <div class="flex items-center justify-between mb-3.5">
           <h2 class="text-sm sm:text-base font-bold">Distribuição por Corretora (Custódia Real)</h2>
@@ -111,52 +83,28 @@
         <div id="brokerGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
       </div>
 
-      <!-- Gráficos Lado a Lado -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
           <h2 class="text-sm font-bold mb-1">Evolução do Patrimônio (2020–2026)</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Comparativo estimado de valor investido vs. patrimônio de mercado</p>
-          <div class="relative h-64 w-full">
-            <canvas id="chartEvolucao"></canvas>
-          </div>
+          <div class="relative h-64 w-full mt-2"><canvas id="chartEvolucao"></canvas></div>
         </div>
-
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
           <h2 class="text-sm font-bold mb-1">Proventos por Ano de Origem (2020–2026)</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Inclui ativos hoje zerados • Total: <span class="font-semibold text-emerald-600 dark:text-emerald-400">R$ 53.010,26</span></p>
-          <div class="relative h-64 w-full">
-            <canvas id="chartProventosAno"></canvas>
-          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Total: <span class="font-semibold text-emerald-600 dark:text-emerald-400">R$ 53.010,26</span></p>
+          <div class="relative h-64 w-full"><canvas id="chartProventosAno"></canvas></div>
         </div>
       </div>
 
-      <!-- Nota Explicativa -->
       <div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-4 text-xs sm:text-sm text-amber-900 dark:text-amber-200 leading-relaxed">
-        <strong>Base v3.1 consolidada:</strong>
-        <span class="font-semibold">CESP6</span>, <span class="font-semibold">SULA4</span>, <span class="font-semibold">OIBR3</span> e <span class="font-semibold">IRIM15</span>
-        foram removidos das posições abertas, preservando o histórico de proventos (<strong>R$ 53.010,26</strong>).
-        Na <strong>Avenue</strong>, <span class="font-semibold">SCHD</span> e <span class="font-semibold">VT</span> são convertidos de <code>USD</code> para <code>BRL</code> usando <code>fxMedio</code>.
+        <strong>Avenue (SCHD &amp; VT):</strong> convertidos para BRL no patrimônio usando o câmbio médio de cada linha (<code>fxMedio</code>), mantendo separados <code>custoUsd</code>, <code>fxMedio</code> e <code>cotacaoUsd</code> na aba <strong>Ativos</strong>.
       </div>
 
-      <!-- Tabelas Agrupadas por Classe -->
       <div id="portfolioTables" class="space-y-4"></div>
     </section>
 
-    <!-- ==================== 2. ABA PROVENTOS ==================== -->
     <section id="tab-proventos" class="tab-panel hidden fade-in space-y-5">
       <div id="proventosKpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
-
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-          <div>
-            <h2 class="text-base font-bold">Proventos Anuais por Origem (2020–2026)</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Regime de caixa consolidado incluindo ativos encerrados</p>
-          </div>
-          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 w-fit">
-            Total Geral: R$ 53.010,26
-          </span>
-        </div>
-
         <div class="overflow-x-auto">
           <table class="w-full text-sm border-collapse min-w-[540px]">
             <thead>
@@ -175,20 +123,17 @@
       </div>
     </section>
 
-    <!-- ==================== 3. ABA GASTOS X DIVIDENDOS ==================== -->
     <section id="tab-independencia" class="tab-panel hidden fade-in space-y-5">
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 class="text-base font-bold">Gastos x Dividendos</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Acompanhe quanto dos seus gastos anuais já é coberto pela renda passiva</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Cobertura anual da renda passiva sobre os gastos</p>
         </div>
         <div class="flex items-center gap-2">
-          <label for="indAnoSelect" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Ano-base:</label>
-          <select id="indAnoSelect" onchange="renderIndependencia()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          <label for="indAnoSelect" class="text-xs font-semibold">Ano-base:</label>
+          <select id="indAnoSelect" onchange="renderIndependencia()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold"></select>
         </div>
       </div>
-
-      <!-- 3 Cards KPI -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
           <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Gastos no Ano</p>
@@ -201,43 +146,28 @@
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
           <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Cobertura Anual (%)</p>
           <p id="indKpiCobertura" class="text-2xl font-extrabold text-blue-600 dark:text-blue-400 mt-1">0,00%</p>
-          <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full mt-2 overflow-hidden">
-            <div id="indKpiBar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width:0%"></div>
-          </div>
         </div>
       </div>
-
-      <!-- Gráfico de Linha Independência -->
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm">
-        <h3 class="text-xs sm:text-sm font-extrabold text-center tracking-wide mb-4 text-slate-800 dark:text-slate-100">
-          INDEPENDÊNCIA --- R. PASSIVA &gt; GASTOS ANUAIS (OBJETIVO)
-        </h3>
-        <div class="relative h-80 w-full">
-          <canvas id="chartIndependencia"></canvas>
-        </div>
+        <div class="relative h-80 w-full"><canvas id="chartIndependencia"></canvas></div>
       </div>
     </section>
 
-    <!-- ==================== 4. ABA ESPELHO IRPF ==================== -->
     <section id="tab-irpf" class="tab-panel hidden fade-in space-y-5">
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-          <div>
-            <h2 class="text-base font-bold">Espelho IRPF — Bens e Direitos</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Agrupado por corretora custodiante com discriminação fiscal pronta para copiar</p>
-          </div>
-          <span id="irpfTotalCusto" class="text-xs font-bold px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 w-fit"></span>
+          <h2 class="text-base font-bold">Espelho IRPF — Bens e Direitos</h2>
+          <span id="irpfTotalCusto" class="text-xs font-bold px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 w-fit"></span>
         </div>
-        <div id="irpfList" class="space-y-6"></div>
+        <div id="irpfList" class="space-y-4"></div>
       </div>
     </section>
 
-    <!-- ==================== 5. ABA ATIVOS ==================== -->
     <section id="tab-ativos" class="tab-panel hidden fade-in space-y-5">
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
         <div class="mb-4">
-          <h2 class="text-base font-bold">Ativos — Edição Inline (CNPJ, Custo USD, Câmbio Médio e Cotação)</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Alterações salvas automaticamente no <code>localStorage</code>. Para ETFs da Avenue (USD), edite <strong>Custo USD</strong>, <strong>Câmbio Médio</strong> e <strong>Cotação USD</strong> separadamente.</p>
+          <h2 class="text-base font-bold">Ativos — Edição Inline (CNPJ, Cotação, Custo USD e Câmbio Médio)</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Para ETFs em USD (Avenue), edite <strong>Custo USD</strong>, <strong>Câmbio Médio</strong> e <strong>Cotação USD</strong> separadamente.</p>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm border-collapse min-w-[920px]">
@@ -258,28 +188,56 @@
         </div>
       </div>
     </section>
-
   </main>
 
-  <!-- Barra de Navegação Inferior para Celular -->
-  <nav id="mobileBottomNav" class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 flex items-center justify-around px-1 py-1.5"></nav>
+  <!-- Modal Conta / Supabase -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Conta Supabase</h3>
+          <p id="authUserInfo" class="text-[11px] text-slate-500 dark:text-slate-400">Não conectado</p>
+        </div>
+        <button type="button" onclick="closeAuthModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+      </div>
+      <form onsubmit="handleAuthLogin(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold mb-1">E-mail</label>
+          <input id="authEmail" type="email" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Senha</label>
+          <input id="authPassword" type="password" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div class="flex flex-wrap justify-between gap-2 pt-2">
+          <div class="flex gap-2">
+            <button type="button" onclick="pullFromSupabase()" class="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 font-semibold">Baixar Nuvem</button>
+            <button type="button" onclick="pushToSupabase()" class="px-3 py-2 rounded-xl bg-sky-600 text-white font-semibold">Salvar Nuvem</button>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="logoutSupabase()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">Sair</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold">Entrar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
 
-  <!-- Modal de Evento Corporativo (Bonificação / Desdobramento / Agrupamento / Baixa) -->
+  <!-- Modal Evento Corporativo -->
   <div id="corpEventModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
-    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4 fade-in">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-base font-bold">Evento Corporativo</h3>
           <p class="text-[11px] text-slate-500 dark:text-slate-400">Bonificação, desdobramento, agrupamento ou baixa</p>
         </div>
-        <button type="button" onclick="closeCorpEventModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition">✕</button>
+        <button type="button" onclick="closeCorpEventModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
       </div>
-
       <form id="corpEventForm" onsubmit="submitCorpEvent(event)" class="space-y-3 text-xs">
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block font-semibold mb-1">Tipo de evento</label>
-            <select id="ceType" onchange="toggleCorpEventFields()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <select id="ceType" onchange="toggleCorpEventFields()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
               <option value="BONUS">Bonificação (+ cotas)</option>
               <option value="SPLIT">Desdobramento (ex.: 1→2)</option>
               <option value="MERGE">Agrupamento (ex.: 10→1)</option>
@@ -288,51 +246,48 @@
           </div>
           <div>
             <label class="block font-semibold mb-1">Data</label>
-            <input id="ceDate" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input id="ceDate" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
           </div>
         </div>
-
         <div>
           <label class="block font-semibold mb-1">Ativo / Corretora</label>
-          <select id="ceAtivoIdx" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          <select id="ceAtivoIdx" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold"></select>
         </div>
-
         <div id="ceBonusFields" class="grid grid-cols-2 gap-3">
           <div>
             <label class="block font-semibold mb-1">Qtd bonificada</label>
-            <input id="ceBonusQty" type="number" step="0.00001" min="0" placeholder="Ex.: 10" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input id="ceBonusQty" type="number" step="0.00001" min="0" placeholder="Ex.: 10" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
           </div>
           <div>
             <label class="block font-semibold mb-1">Custo fiscal total (R$)</label>
-            <input id="ceBonusCost" type="number" step="0.01" min="0" value="0" placeholder="0,00 ou informe" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input id="ceBonusCost" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
           </div>
         </div>
-
         <div id="ceFactorField" class="hidden">
-          <label id="ceFactorLabel" class="block font-semibold mb-1">Fator (ex.: 2 para desdobrar 1→2)</label>
-          <input id="ceFactor" type="number" step="0.0001" min="0.0001" placeholder="Ex.: 2" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <label id="ceFactorLabel" class="block font-semibold mb-1">Fator</label>
+          <input id="ceFactor" type="number" step="0.0001" min="0.0001" placeholder="Ex.: 2" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
         </div>
-
         <div>
           <label class="block font-semibold mb-1">Observação (opcional)</label>
-          <input id="ceNote" type="text" placeholder="Ex.: Bonificação 5% - Aviso aos Acionistas" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="ceNote" type="text" placeholder="Ex.: Bonificação 5%" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
         </div>
-
-        <div id="cePreview" class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-          Selecione um ativo e informe os dados para ver o novo PM Fiscal.
-        </div>
-
+        <div id="cePreview" class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-[11px] text-slate-600 dark:text-slate-300"></div>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeCorpEventModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition">Aplicar evento</button>
+          <button type="button" onclick="closeCorpEventModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Aplicar evento</button>
         </div>
       </form>
     </div>
   </div>
 
-  <script>
-    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_1';
+  <nav id="mobileBottomNav" class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 flex items-center justify-around px-1 py-1.5"></nav>
 
+  <script>
+    const SUPABASE_URL = 'https://hwjdrdzjzabsiexobqmf.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Fo45RlfKPTZOnZYQ8ZkETQ_d3JU0I9b';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_1';
     const TABS = [
       { id: 'resumo',        label: 'Resumo',              short: 'Resumo',    icon: '📊' },
       { id: 'proventos',     label: 'Proventos',           short: 'Proventos', icon: '💰' },
@@ -340,14 +295,12 @@
       { id: 'irpf',          label: 'Espelho IRPF',        short: 'IRPF',      icon: '🧾' },
       { id: 'ativos',        label: 'Ativos',              short: 'Ativos',    icon: '⚙️' }
     ];
-
     const BROKERS = ['Todas', 'Clear', 'Nubank', 'Avenue', 'Mercado Bitcoin'];
-
     const BROKER_STYLE = {
-      'Clear':           { badge: 'bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300', dot: 'bg-blue-500', border: 'border-blue-500' },
-      'Nubank':          { badge: 'bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300', dot: 'bg-purple-500', border: 'border-purple-500' },
-      'Avenue':          { badge: 'bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300', dot: 'bg-sky-500', border: 'border-sky-500' },
-      'Mercado Bitcoin': { badge: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300', dot: 'bg-amber-500', border: 'border-amber-500' }
+      'Clear':           { badge: 'bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300', border: 'border-blue-500' },
+      'Nubank':          { badge: 'bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300', border: 'border-purple-500' },
+      'Avenue':          { badge: 'bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300', border: 'border-sky-500' },
+      'Mercado Bitcoin': { badge: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300', border: 'border-amber-500' }
     };
 
     const SEED = {
@@ -401,571 +354,160 @@
       }
     };
 
-    let state = loadState();
-    let activeTab = 'resumo';
-    let activeBroker = 'Todas';
-    let charts = {};
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (!Array.isArray(parsed.eventosCorporativos)) parsed.eventosCorporativos = [];
-          return parsed;
-        }
-      } catch (e) {}
-      return JSON.parse(JSON.stringify(SEED));
-    }
-
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-    }
-
-    function resetData() {
-      localStorage.removeItem(STORAGE_KEY);
-      state = JSON.parse(JSON.stringify(SEED));
-      activeBroker = 'Todas';
-      applyTheme();
-      renderAll();
-      showToast('Dados consolidados (v3.1) restaurados.');
-    }
-
+    let state = loadState(), activeTab = 'resumo', activeBroker = 'Todas', charts = {};
+    function loadState() { try { const r = localStorage.getItem(STORAGE_KEY); if (r) return JSON.parse(r); } catch (e) {} return JSON.parse(JSON.stringify(SEED)); }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function resetData() { localStorage.removeItem(STORAGE_KEY); state = JSON.parse(JSON.stringify(SEED)); activeBroker = 'Todas'; applyTheme(); renderAll(); showToast('Dados restaurados.'); }
     const fmtBRL = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     const fmtUSD = v => Number(v || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
     const fmtNum = v => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 5 });
 
     function showToast(msg) {
       const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+      el.textContent = msg; el.classList.remove('hidden');
+      clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 2400);
     }
-
     function copyText(text, btn) {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        if (btn) {
-          const old = btn.textContent;
-          btn.textContent = 'Copiado!';
-          setTimeout(() => (btn.textContent = old), 1500);
-        }
-        showToast('Texto copiado para a área de transferência!');
-      } catch (e) {
-        showToast('Não foi possível copiar automaticamente.');
-      }
+      navigator.clipboard?.writeText(text);
+      if (btn) { const o = btn.textContent; btn.textContent = 'Copiado!'; setTimeout(() => btn.textContent = o, 1400); }
+      showToast('Copiado!');
     }
-
     function applyTheme() {
-      const isDark = state.theme === 'dark';
-      document.documentElement.classList.toggle('dark', isDark);
-      document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+      const d = state.theme === 'dark';
+      document.documentElement.classList.toggle('dark', d);
+      document.getElementById('themeIcon').textContent = d ? '☀️' : '🌙';
     }
+    function toggleTheme() { state.theme = state.theme === 'dark' ? 'light' : 'dark'; saveState(); applyTheme(); renderAll(); }
 
-    function toggleTheme() {
-      state.theme = state.theme === 'dark' ? 'light' : 'dark';
-      saveState();
-      applyTheme();
-      renderAll();
+    // Supabase Auth & Sync
+    async function getSessionUser() {
+      const { data: { session } } = await sb.auth.getSession();
+      const user = session?.user ?? null;
+      const el = document.getElementById('cloudStatusLabel');
+      const info = document.getElementById('authUserInfo');
+      if (el) el.textContent = user ? `Nuvem: ${user.email}` : 'Offline (localStorage)';
+      if (info) info.textContent = user ? `Logado como ${user.email}` : 'Não conectado';
+      return user;
     }
-
-    function renderNav() {
-      document.getElementById('desktopNav').innerHTML = TABS.map(t => {
-        const active = t.id === activeTab;
-        const cls = active
-          ? 'bg-emerald-600 text-white shadow-sm'
-          : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
-        return `<button onclick="switchTab('${t.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition whitespace-nowrap ${cls}">${t.label}</button>`;
-      }).join('');
-
-      document.getElementById('mobileBottomNav').innerHTML = TABS.map(t => {
-        const active = t.id === activeTab;
-        const cls = active ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-500 dark:text-slate-400 font-medium';
-        return `<button onclick="switchTab('${t.id}')" class="flex flex-col items-center gap-0.5 px-2.5 py-1 text-[10px] transition ${cls}">
-          <span class="text-base leading-none">${t.icon}</span>
-          <span>${t.short}</span>
-        </button>`;
-      }).join('');
+    function openAuthModal() { getSessionUser(); const m = document.getElementById('authModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function closeAuthModal() { const m = document.getElementById('authModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    async function handleAuthLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return showToast(`Erro no login: ${error.message}`);
+      await getSessionUser();
+      closeAuthModal();
+      showToast('Conectado ao Supabase!');
+      await pullFromSupabase();
     }
-
-    function switchTab(id) {
-      activeTab = id;
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${id}`));
-      renderNav();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      if (id === 'resumo') renderResumo();
-      if (id === 'independencia') renderIndependencia();
+    async function logoutSupabase() {
+      await sb.auth.signOut();
+      await getSessionUser();
+      showToast('Sessão encerrada.');
     }
+    async function pushToSupabase() {
+      const user = await getSessionUser();
+      if (!user) return showToast('Faça login em Conta antes de salvar.');
+      const posPayload = state.ativos.map(a => ({
+        user_id: user.id, ticker: a.ticker, nome: a.nome, classe: a.classe, corretora: a.corretora,
+        moeda: a.moeda || 'BRL', qtd: a.qtd || 0, custo_brl: a.custo || 0, custo_usd: a.custoUsd || 0,
+        fx_medio: a.fxMedio || 1, cotacao_brl: a.cotacao || 0, cotacao_usd: a.cotacaoUsd || 0,
+        prov_acum_brl: a.prov || 0, cnpj: a.cnpj || '00.000.000/0000-00', codigo_irpf: a.codigoIrpf || '03 / 01',
+        base_2025_brl: a.base2025Brl ?? null
+      }));
+      const { error: e1 } = await sb.from('portfolio_positions').upsert(posPayload, { onConflict: 'user_id,ticker,corretora' });
+      if (e1) return showToast(`Erro em posições: ${e1.message}`);
 
-    function chartColors() {
-      const dark = state.theme === 'dark';
-      return { text: dark ? '#cbd5e1' : '#475569', grid: dark ? '#1e293b' : '#e2e8f0' };
+      const divPayload = Object.entries(state.proventosAnuais || {}).map(([year, p]) => ({
+        user_id: user.id, year: Number(year), div_brl: p.div || 0, jcp_brl: p.jcp || 0, fii_brl: p.fii || 0
+      }));
+      const { error: e2 } = await sb.from('dividends_yearly').upsert(divPayload, { onConflict: 'user_id,year' });
+      if (e2) return showToast(`Erro em proventos: ${e2.message}`);
+
+      const expPayload = Object.entries(state.gastosAnuais || {}).map(([year, amount]) => ({
+        user_id: user.id, year: Number(year), amount_brl: Number(amount) || 0
+      }));
+      const { error: e3 } = await sb.from('expenses_yearly').upsert(expPayload, { onConflict: 'user_id,year' });
+      if (e3) return showToast(`Erro em gastos: ${e3.message}`);
+
+      showToast('Carteira salva no Supabase!');
     }
-
-    function destroyChart(key) {
-      if (charts[key]) { charts[key].destroy(); charts[key] = null; }
-    }
-
-    function computedAtivos() {
-      const rows = state.ativos.map(a => {
-        const isUsd = a.moeda === 'USD';
-        const fx = isUsd ? (Number(a.fxMedio) || 1) : 1;
-        const custoBrl = isUsd ? (Number(a.custoUsd) || 0) * fx : Number(a.custo || 0);
-        const cotacaoBrl = isUsd ? (Number(a.cotacaoUsd) || 0) * fx : Number(a.cotacao || 0);
-        const mercado = a.qtd * cotacaoBrl;
-        const pmFiscal = a.qtd > 0 ? custoBrl / a.qtd : 0;
-        const pmAjust = a.qtd > 0 ? (custoBrl - a.prov) / a.qtd : 0;
-        const rentDiv = custoBrl > 0 ? ((mercado + a.prov - custoBrl) / custoBrl) * 100 : 0;
-        return { ...a, isUsd, fx, custoBrl, cotacaoBrl, mercado, pmFiscal, pmAjust, rentDiv };
-      });
-      const totalMercado = rows.reduce((s, r) => s + r.mercado, 0) || 1;
-      rows.forEach(r => { r.pctCarteira = (r.mercado / totalMercado) * 100; });
-      return { rows, totalMercado };
-    }
-
-    function setBroker(b) {
-      activeBroker = (activeBroker === b && b !== 'Todas') ? 'Todas' : b;
-      renderResumo();
-    }
-
-    function renderResumo() {
-      const { rows: allPos, totalMercado } = computedAtivos();
-      const filtered = activeBroker === 'Todas' ? allPos : allPos.filter(r => r.corretora === activeBroker);
-
-      document.getElementById('brokerPills').innerHTML = BROKERS.map(b => {
-        const subM = b === 'Todas'
-          ? totalMercado
-          : allPos.filter(r => r.corretora === b).reduce((s, r) => s + r.mercado, 0);
-        const active = b === activeBroker;
-        const cls = active
-          ? 'bg-slate-900 text-white dark:bg-emerald-600 border-slate-900 dark:border-emerald-600 shadow-sm'
-          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800';
-        return `<button onclick="setBroker('${b}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition whitespace-nowrap ${cls}">${b} · ${fmtBRL(subM)}</button>`;
-      }).join('');
-
-      document.getElementById('brokerGrid').innerHTML = ['Clear', 'Nubank', 'Avenue', 'Mercado Bitcoin'].map(b => {
-        const sub = allPos.filter(r => r.corretora === b);
-        const bm = sub.reduce((s, r) => s + r.mercado, 0);
-        const bc = sub.reduce((s, r) => s + r.custoBrl, 0);
-        const pct = totalMercado > 0 ? (bm / totalMercado) * 100 : 0;
-        const st = BROKER_STYLE[b];
-        const sel = activeBroker === b;
-        return `
-          <button type="button" onclick="setBroker('${b}')" class="text-left p-4 rounded-2xl border-2 transition ${sel ? `${st.border} bg-slate-50 dark:bg-slate-800/80 shadow-md` : 'border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 hover:border-slate-300 dark:hover:border-slate-700'}">
-            <div class="flex items-center justify-between mb-2">
-              <span class="inline-flex items-center gap-1.5 text-xs font-bold"><span class="w-2.5 h-2.5 rounded-full ${st.dot}"></span>${b}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${st.badge}">${pct.toFixed(1).replace('.', ',')}%</span>
-            </div>
-            <p class="text-lg font-extrabold tracking-tight">${fmtBRL(bm)}</p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Custo: <strong class="text-slate-700 dark:text-slate-200">${fmtBRL(bc)}</strong></p>
-            <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mt-2.5">
-              <div class="h-full ${st.dot} rounded-full transition-all duration-300" style="width:${pct}%"></div>
-            </div>
-          </button>`;
-      }).join('');
-
-      const mercado = filtered.reduce((s, r) => s + r.mercado, 0);
-      const custo = filtered.reduce((s, r) => s + r.custoBrl, 0);
-      const rentPct = custo > 0 ? ((mercado - custo) / custo) * 100 : 0;
-
-      document.getElementById('heroPatrimonio').textContent = fmtBRL(mercado);
-      document.getElementById('heroInvestido').textContent = fmtBRL(custo);
-      document.getElementById('heroFiltroLabel').textContent =
-        activeBroker === 'Todas'
-          ? `Filtro: Todas (${filtered.length} posições)`
-          : `Filtro: ${activeBroker} (${filtered.length} posições)`;
-
-      const rentEl = document.getElementById('heroRentPct');
-      rentEl.textContent = `${rentPct >= 0 ? '▲ +' : '▼ '}${Math.abs(rentPct).toFixed(2).replace('.', ',')}%`;
-      rentEl.className = rentPct >= 0
-        ? 'text-sm font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400'
-        : 'text-sm font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400';
-
-      const classes = ['Renda Fixa', 'Ação', 'FII', 'ETF'];
-      document.getElementById('portfolioTables').innerHTML = classes.map(cls => {
-        const items = filtered.filter(r => r.classe === cls).sort((a, b) => b.mercado - a.mercado);
-        if (!items.length) return '';
-        const subtotal = items.reduce((s, r) => s + r.mercado, 0);
-        return `
-          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-            <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-800/40">
-              <div class="flex items-center gap-2">
-                <h3 class="text-sm font-bold">${cls}</h3>
-                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">${items.length}</span>
-              </div>
-              <span class="text-xs font-bold text-slate-600 dark:text-slate-300">${fmtBRL(subtotal)}</span>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm border-collapse min-w-[780px]">
-                <thead>
-                  <tr class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800">
-                    <th class="py-2.5 px-4 text-left">Ativo</th>
-                    <th class="py-2.5 px-3 text-left">Corretora</th>
-                    <th class="py-2.5 px-3 text-right">Qtd</th>
-                    <th class="py-2.5 px-3 text-right">PM Fiscal</th>
-                    <th class="py-2.5 px-3 text-right">Cotação</th>
-                    <th class="py-2.5 px-3 text-right">Valor de Mercado (BRL)</th>
-                    <th class="py-2.5 px-4 text-right">% Carteira</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
-                  ${items.map(r => {
-                    const st = BROKER_STYLE[r.corretora] || BROKER_STYLE['Clear'];
-                    return `
-                      <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
-                        <td class="py-3 px-4 font-bold whitespace-nowrap">${r.ticker}</td>
-                        <td class="py-3 px-3 whitespace-nowrap">
-                          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${st.badge}">${r.corretora}</span>
-                        </td>
-                        <td class="py-3 px-3 text-right whitespace-nowrap">${fmtNum(r.qtd)}</td>
-                        <td class="py-3 px-3 text-right whitespace-nowrap">${fmtBRL(r.pmFiscal)}</td>
-                        <td class="py-3 px-3 text-right whitespace-nowrap">${r.isUsd ? `${fmtUSD(r.cotacaoUsd)} <span class="text-[10px] text-slate-500">(FX ${r.fx})</span>` : fmtBRL(r.cotacao)}</td>
-                        <td class="py-3 px-3 text-right font-semibold whitespace-nowrap">${fmtBRL(r.mercado)}</td>
-                        <td class="py-3 px-4 text-right whitespace-nowrap">${r.pctCarteira.toFixed(2).replace('.', ',')}%</td>
-                      </tr>`;
-                  }).join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>`;
-      }).join('') || `
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-          Nenhuma posição aberta registrada em <strong>${activeBroker}</strong>.
-        </div>`;
-
-      const cc = chartColors();
-      destroyChart('evolucao');
-      const evoLabels = ['2020', '2021', '2022', '2023', '2024', '2025', '2026'];
-      const evoCurve = [0.16, 0.30, 0.47, 0.65, 0.79, 0.91, 1.0];
-      charts.evolucao = new Chart(document.getElementById('chartEvolucao'), {
-        type: 'bar',
-        data: {
-          labels: evoLabels,
-          datasets: [
-            { label: 'Valor Investido', data: evoCurve.map(f => Number((custo * f).toFixed(2))), backgroundColor: '#16a34a', borderRadius: 6 },
-            { label: 'Patrimônio de Mercado', data: evoCurve.map((f, i) => i === 6 ? Number(mercado.toFixed(2)) : Number((mercado * f * 0.98).toFixed(2))), backgroundColor: '#86efac', borderRadius: 6 }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { position: 'bottom', labels: { color: cc.text, boxWidth: 12, font: { size: 11 } } },
-            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtBRL(ctx.raw)}` } }
-          },
-          scales: {
-            x: { ticks: { color: cc.text }, grid: { display: false } },
-            y: { ticks: { color: cc.text, callback: v => `R$ ${(v / 1000).toFixed(0)}k` }, grid: { color: cc.grid } }
-          }
-        }
-      });
-
-      destroyChart('provAno');
-      const pYears = Object.keys(state.proventosAnuais);
-      charts.provAno = new Chart(document.getElementById('chartProventosAno'), {
-        type: 'bar',
-        data: {
-          labels: pYears,
-          datasets: [{
-            label: 'Proventos (Origem)',
-            data: pYears.map(y => {
-              const p = state.proventosAnuais[y];
-              return Number((p.div + p.jcp + p.fii).toFixed(2));
-            }),
-            backgroundColor: '#2563eb',
-            borderRadius: 6
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { position: 'bottom', labels: { color: cc.text, boxWidth: 12, font: { size: 11 } } },
-            tooltip: { callbacks: { label: ctx => `Total: ${fmtBRL(ctx.raw)}` } }
-          },
-          scales: {
-            x: { ticks: { color: cc.text }, grid: { display: false } },
-            y: { ticks: { color: cc.text, callback: v => `R$ ${(v / 1000).toFixed(0)}k` }, grid: { color: cc.grid } }
-          }
-        }
-      });
-    }
-
-    function renderProventos() {
-      const years = Object.keys(state.proventosAnuais);
-      let tDiv = 0, tJcp = 0, tFii = 0;
-
-      document.getElementById('tbodyProventos').innerHTML = years.map(y => {
-        const p = state.proventosAnuais[y];
-        const tot = p.div + p.jcp + p.fii;
-        tDiv += p.div; tJcp += p.jcp; tFii += p.fii;
-        return `
-          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-            <td class="py-3 px-3 font-bold">${y}</td>
-            <td class="py-3 px-3 text-right">${fmtBRL(p.div)}</td>
-            <td class="py-3 px-3 text-right">${fmtBRL(p.jcp)}</td>
-            <td class="py-3 px-3 text-right">${fmtBRL(p.fii)}</td>
-            <td class="py-3 px-3 text-right font-bold text-emerald-600 dark:text-emerald-400">${fmtBRL(tot)}</td>
-          </tr>`;
-      }).join('');
-
-      const tGeral = tDiv + tJcp + tFii;
-      document.getElementById('tfootProventos').innerHTML = `
-        <tr>
-          <td class="py-3 px-3">TOTAL</td>
-          <td class="py-3 px-3 text-right">${fmtBRL(tDiv)}</td>
-          <td class="py-3 px-3 text-right">${fmtBRL(tJcp)}</td>
-          <td class="py-3 px-3 text-right">${fmtBRL(tFii)}</td>
-          <td class="py-3 px-3 text-right text-emerald-600 dark:text-emerald-400">${fmtBRL(tGeral)}</td>
-        </tr>`;
-
-      document.getElementById('proventosKpis').innerHTML = [
-        { label: 'Dividendos (2020–2026)', val: fmtBRL(tDiv), cls: 'text-emerald-600 dark:text-emerald-400' },
-        { label: 'JCP (2020–2026)', val: fmtBRL(tJcp), cls: 'text-blue-600 dark:text-blue-400' },
-        { label: 'Rendimentos FII', val: fmtBRL(tFii), cls: 'text-amber-600 dark:text-amber-400' },
-        { label: 'Total Consolidado', val: fmtBRL(tGeral), cls: 'text-slate-900 dark:text-white' }
-      ].map(k => `
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-          <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">${k.label}</p>
-          <p class="text-xl font-extrabold mt-1 ${k.cls}">${k.val}</p>
-        </div>`).join('');
-    }
-
-    function renderIndependencia() {
-      const sel = document.getElementById('indAnoSelect');
-      const allYears = Object.keys(state.gastosAnuais);
-      if (!sel.options.length) {
-        sel.innerHTML = allYears.map(y => `<option value="${y}" ${y === '2026' ? 'selected' : ''}>${y}</option>`).join('');
+    async function pullFromSupabase() {
+      const user = await getSessionUser();
+      if (!user) return showToast('Faça login em Conta primeiro.');
+      const [{ data: pos }, { data: divs }, { data: exps }] = await Promise.all([
+        sb.from('portfolio_positions').select('*').eq('user_id', user.id),
+        sb.from('dividends_yearly').select('*').eq('user_id', user.id),
+        sb.from('expenses_yearly').select('*').eq('user_id', user.id)
+      ]);
+      if (pos && pos.length) {
+        state.ativos = pos.map(p => ({
+          ticker: p.ticker, nome: p.nome, classe: p.classe, corretora: p.corretora, moeda: p.moeda,
+          qtd: Number(p.qtd), custo: Number(p.custo_brl), custoUsd: Number(p.custo_usd), fxMedio: Number(p.fx_medio),
+          cotacao: Number(p.cotacao_brl), cotacaoUsd: Number(p.cotacao_usd), prov: Number(p.prov_acum_brl),
+          cnpj: p.cnpj, codigoIrpf: p.codigo_irpf, base2025Brl: p.base_2025_brl != null ? Number(p.base_2025_brl) : undefined
+        }));
       }
-      const ano = sel.value || '2026';
-      const gastos = state.gastosAnuais[ano] || 0;
-      const pObj = state.proventosAnuais[ano];
-      const proventos = pObj ? (pObj.div + pObj.jcp + pObj.fii) : 0;
-      const cobertura = gastos > 0 ? (proventos / gastos) * 100 : 0;
-
-      document.getElementById('indKpiGastos').textContent = fmtBRL(gastos);
-      document.getElementById('indKpiProventos').textContent = fmtBRL(proventos);
-      document.getElementById('indKpiCobertura').textContent = `${cobertura.toFixed(2).replace('.', ',')}%`;
-      document.getElementById('indKpiBar').style.width = `${Math.min(100, cobertura)}%`;
-
-      const cc = chartColors();
-      destroyChart('independencia');
-      charts.independencia = new Chart(document.getElementById('chartIndependencia'), {
-        type: 'line',
-        data: {
-          labels: allYears,
-          datasets: [
-            {
-              label: 'RENDA PASSIVA',
-              data: allYears.map(y => {
-                const p = state.proventosAnuais[y];
-                return p ? Number((p.div + p.jcp + p.fii).toFixed(2)) : null;
-              }),
-              borderColor: '#2563eb',
-              backgroundColor: '#2563eb',
-              borderWidth: 2.5,
-              tension: 0.2,
-              pointRadius: 4,
-              spanGaps: false
-            },
-            {
-              label: 'GASTOS ANUAIS',
-              data: allYears.map(y => state.gastosAnuais[y]),
-              borderColor: '#dc2626',
-              backgroundColor: '#dc2626',
-              borderWidth: 2.5,
-              borderDash: [7, 5],
-              tension: 0.2,
-              pointRadius: 3
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: { position: 'bottom', labels: { color: cc.text, font: { weight: 'bold', size: 11 } } },
-            tooltip: { callbacks: { label: ctx => ctx.raw === null ? `${ctx.dataset.label}: —` : `${ctx.dataset.label}: ${fmtBRL(ctx.raw)}` } }
-          },
-          scales: {
-            x: { ticks: { color: cc.text }, grid: { display: false } },
-            y: { beginAtZero: true, ticks: { color: cc.text, callback: v => v === 0 ? 'R$ -' : `R$ ${(v / 1000).toFixed(0)}k` }, grid: { color: cc.grid } }
-          }
-        }
-      });
+      if (divs && divs.length) {
+        state.proventosAnuais = {};
+        divs.forEach(d => { state.proventosAnuais[d.year] = { div: Number(d.div_brl), jcp: Number(d.jcp_brl), fii: Number(d.fii_brl) }; });
+      }
+      if (exps && exps.length) {
+        state.gastosAnuais = {};
+        exps.forEach(x => { state.gastosAnuais[x.year] = Number(x.amount_brl); });
+      }
+      saveState(); renderAll(); showToast('Dados baixados do Supabase!');
     }
 
-    function renderIRPF() {
-      const { rows: pos } = computedAtivos();
-      const totalCusto = pos.reduce((s, r) => s + r.custoBrl, 0);
-      document.getElementById('irpfTotalCusto').textContent = `Custo Total: ${fmtBRL(totalCusto)}`;
-
-      const brokersWithPos = ['Nubank', 'Clear', 'Avenue', 'Mercado Bitcoin'].filter(b => pos.some(r => r.corretora === b));
-
-      document.getElementById('irpfList').innerHTML = brokersWithPos.map(b => {
-        const items = pos.filter(r => r.corretora === b);
-        const st = BROKER_STYLE[b] || BROKER_STYLE['Clear'];
-        return `
-          <div class="space-y-2.5">
-            <div class="flex items-center justify-between px-1">
-              <span class="inline-flex items-center gap-2 text-sm font-bold"><span class="w-2.5 h-2.5 rounded-full ${st.dot}"></span>${b}</span>
-              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">${items.length} posições • ${fmtBRL(items.reduce((s, r) => s + r.custoBrl, 0))}</span>
-            </div>
-            ${items.map(r => {
-              const desc = r.isUsd
-                ? `${fmtNum(r.qtd)} cotas do ativo financeiro ${r.ticker} (${r.nome}), código 07 / 99 (249 - Estados Unidos), custo total de ${fmtUSD(r.custoUsd)}, câmbio médio ${r.fx} (custo convertido ${fmtBRL(r.custoBrl)}), base em 31/12/2025: ${fmtBRL(r.base2025Brl || 0)}, através da corretora Avenue Securities.`
-                : `${fmtNum(r.qtd)} de ${r.ticker} (${r.nome}), CNPJ ${r.cnpj}, adquiridas ao preço médio fiscal de ${fmtBRL(r.pmFiscal)}, custo total ${fmtBRL(r.custoBrl)}, custodiadas na corretora ${r.corretora}.`;
-              const safeDesc = desc.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-              return `
-                <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-2">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                      <span class="font-extrabold text-sm">${r.ticker}</span>
-                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">${r.codigoIrpf}${r.isUsd ? ' • 249 - EUA' : ''}</span>
-                    </div>
-                    <button onclick="copyText('${safeDesc}', this)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
-                      Copiar
-                    </button>
-                  </div>
-                  <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">${desc}</p>
-                </div>`;
-            }).join('')}
-          </div>`;
-      }).join('');
-    }
-
-    function renderAtivos() {
-      document.getElementById('tbodyAtivos').innerHTML = state.ativos.map((a, idx) => {
-        const isUsd = a.moeda === 'USD';
-        const st = BROKER_STYLE[a.corretora] || BROKER_STYLE['Clear'];
-        return `
-          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-            <td class="py-2.5 px-2 font-bold whitespace-nowrap">${a.ticker}</td>
-            <td class="py-2.5 px-2 whitespace-nowrap"><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${st.badge}">${a.corretora}</span></td>
-            <td class="py-2.5 px-2 whitespace-nowrap text-xs font-semibold">${a.moeda}</td>
-            <td class="py-2.5 px-2 text-right whitespace-nowrap">${fmtNum(a.qtd)}</td>
-            <td class="py-2.5 px-2">
-              <input type="text" value="${a.cnpj}" onchange="updateAtivo(${idx}, 'cnpj', this.value)"
-                class="w-44 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-            </td>
-            <td class="py-2.5 px-2 text-right">
-              ${isUsd
-                ? `<input type="number" step="0.01" min="0" value="${a.custoUsd}" onchange="updateAtivo(${idx}, 'custoUsd', parseFloat(this.value) || 0)"
-                    class="w-24 text-right px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />`
-                : '<span class="text-slate-400">—</span>'}
-            </td>
-            <td class="py-2.5 px-2 text-right">
-              ${isUsd
-                ? `<input type="number" step="0.0001" min="0" value="${a.fxMedio}" onchange="updateAtivo(${idx}, 'fxMedio', parseFloat(this.value) || 1)"
-                    class="w-24 text-right px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />`
-                : '<span class="text-slate-400">—</span>'}
-            </td>
-            <td class="py-2.5 px-2 text-right">
-              ${isUsd
-                ? `<input type="number" step="0.01" min="0" value="${a.cotacaoUsd}" onchange="updateAtivo(${idx}, 'cotacaoUsd', parseFloat(this.value) || 0)"
-                    class="w-28 text-right px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />`
-                : `<input type="number" step="0.01" min="0" value="${a.cotacao}" onchange="updateAtivo(${idx}, 'cotacao', parseFloat(this.value) || 0)"
-                    class="w-28 text-right px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />`}
-            </td>
-          </tr>`;
-      }).join('');
-    }
-
-    function updateAtivo(idx, field, value) {
-      state.ativos[idx][field] = value;
-      saveState();
-      renderResumo();
-      renderIRPF();
-      showToast(`Atualizado: ${state.ativos[idx].ticker} (${state.ativos[idx].corretora})`);
-    }
-
-    // ==================== MODAL DE EVENTO CORPORATIVO ====================
+    // Eventos Corporativos
     function openCorpEventModal() {
       const sel = document.getElementById('ceAtivoIdx');
-      sel.innerHTML = state.ativos.map((a, idx) =>
-        `<option value="${idx}">${a.ticker} — ${a.corretora} (Qtd: ${fmtNum(a.qtd)})</option>`
-      ).join('');
+      sel.innerHTML = state.ativos.map((a, idx) => `<option value="${idx}">${a.ticker} — ${a.corretora} (Qtd: ${fmtNum(a.qtd)})</option>`).join('');
       document.getElementById('ceDate').value = new Date().toISOString().slice(0, 10);
       document.getElementById('ceBonusQty').value = '';
       document.getElementById('ceBonusCost').value = '0';
       document.getElementById('ceFactor').value = '';
       document.getElementById('ceNote').value = '';
       toggleCorpEventFields();
-
-      const modal = document.getElementById('corpEventModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      const m = document.getElementById('corpEventModal'); m.classList.remove('hidden'); m.classList.add('flex');
     }
-
-    function closeCorpEventModal() {
-      const modal = document.getElementById('corpEventModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
+    function closeCorpEventModal() { const m = document.getElementById('corpEventModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
     function toggleCorpEventFields() {
       const type = document.getElementById('ceType').value;
       document.getElementById('ceBonusFields').classList.toggle('hidden', type !== 'BONUS');
       document.getElementById('ceFactorField').classList.toggle('hidden', type !== 'SPLIT' && type !== 'MERGE');
-      if (type === 'SPLIT') {
-        document.getElementById('ceFactorLabel').textContent = 'Fator de desdobramento (ex.: 2 para 1→2)';
-      } else if (type === 'MERGE') {
-        document.getElementById('ceFactorLabel').textContent = 'Fator de agrupamento (ex.: 10 para 10→1)';
-      }
+      document.getElementById('ceFactorLabel').textContent = type === 'SPLIT'
+        ? 'Fator de desdobramento (ex.: 2 para 1→2)'
+        : 'Fator de agrupamento (ex.: 10 para 10→1)';
       updateCorpEventPreview();
     }
-
     function updateCorpEventPreview() {
       const idx = parseInt(document.getElementById('ceAtivoIdx').value, 10);
-      const a = state.ativos[idx];
-      if (!a) return;
+      const a = state.ativos[idx]; if (!a) return;
       const type = document.getElementById('ceType').value;
       const curCost = a.moeda === 'USD' ? (a.custoUsd || 0) * (a.fxMedio || 1) : (a.custo || 0);
       const curPm = a.qtd > 0 ? curCost / a.qtd : 0;
       let newQty = a.qtd, newCost = curCost;
-
-      if (type === 'BONUS') {
-        newQty += parseFloat(document.getElementById('ceBonusQty').value) || 0;
-        newCost += parseFloat(document.getElementById('ceBonusCost').value) || 0;
-      } else if (type === 'SPLIT') {
-        const f = parseFloat(document.getElementById('ceFactor').value) || 1;
-        newQty = a.qtd * f;
-      } else if (type === 'MERGE') {
-        const f = parseFloat(document.getElementById('ceFactor').value) || 1;
-        newQty = f > 0 ? a.qtd / f : a.qtd;
-      } else if (type === 'WRITE_OFF') {
-        newQty = 0;
-        newCost = 0;
-      }
-
+      if (type === 'BONUS') { newQty += parseFloat(document.getElementById('ceBonusQty').value) || 0; newCost += parseFloat(document.getElementById('ceBonusCost').value) || 0; }
+      else if (type === 'SPLIT') { newQty = a.qtd * (parseFloat(document.getElementById('ceFactor').value) || 1); }
+      else if (type === 'MERGE') { const f = parseFloat(document.getElementById('ceFactor').value) || 1; newQty = f > 0 ? a.qtd / f : a.qtd; }
+      else if (type === 'WRITE_OFF') { newQty = 0; newCost = 0; }
       const newPm = newQty > 0 ? newCost / newQty : 0;
-      document.getElementById('cePreview').innerHTML =
-        type === 'WRITE_OFF'
-          ? `<strong>${a.ticker} (${a.corretora}):</strong> será removido das posições abertas, mantendo os proventos históricos em <code>proventosAnuais</code>.`
-          : `<strong>${a.ticker} (${a.corretora}):</strong> Qtd ${fmtNum(a.qtd)} → <strong>${fmtNum(newQty)}</strong> · PM Fiscal ${fmtBRL(curPm)} → <strong>${fmtBRL(newPm)}</strong>.`;
+      document.getElementById('cePreview').innerHTML = type === 'WRITE_OFF'
+        ? `<strong>${a.ticker} (${a.corretora}):</strong> será removido das posições abertas, mantendo os proventos históricos.`
+        : `<strong>${a.ticker} (${a.corretora}):</strong> Qtd ${fmtNum(a.qtd)} → <strong>${fmtNum(newQty)}</strong> · PM Fiscal ${fmtBRL(curPm)} → <strong>${fmtBRL(newPm)}</strong>.`;
     }
-
+    ['ceAtivoIdx', 'ceBonusQty', 'ceBonusCost', 'ceFactor'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.addEventListener('input', updateCorpEventPreview);
+    });
     function submitCorpEvent(e) {
       e.preventDefault();
       const idx = parseInt(document.getElementById('ceAtivoIdx').value, 10);
-      const a = state.ativos[idx];
-      if (!a) return;
-
-      const type = document.getElementById('ceType').value;
-      const date = document.getElementById('ceDate').value;
-      const note = document.getElementById('ceNote').value.trim();
-
+      const a = state.ativos[idx]; if (!a) return;
+      const type = document.getElementById('ceType').value, date = document.getElementById('ceDate').value, note = document.getElementById('ceNote').value.trim();
       if (!Array.isArray(state.eventosCorporativos)) state.eventosCorporativos = [];
-
       if (type === 'BONUS') {
         const bQty = parseFloat(document.getElementById('ceBonusQty').value) || 0;
         const bCost = parseFloat(document.getElementById('ceBonusCost').value) || 0;
@@ -974,44 +516,185 @@
         if (a.moeda === 'USD') a.custoUsd = Number(((a.custoUsd || 0) + bCost / (a.fxMedio || 1)).toFixed(2));
         else a.custo = Number(((a.custo || 0) + bCost).toFixed(2));
         state.eventosCorporativos.push({ type, date, ticker: a.ticker, corretora: a.corretora, qtd: bQty, custo: bCost, note });
-      } else if (type === 'SPLIT') {
+      } else if (type === 'SPLIT' || type === 'MERGE') {
         const f = parseFloat(document.getElementById('ceFactor').value) || 0;
         if (f <= 0) return showToast('Informe um fator válido.');
-        a.qtd = Number((a.qtd * f).toFixed(6));
-        state.eventosCorporativos.push({ type, date, ticker: a.ticker, corretora: a.corretora, fator: f, note });
-      } else if (type === 'MERGE') {
-        const f = parseFloat(document.getElementById('ceFactor').value) || 0;
-        if (f <= 0) return showToast('Informe um fator válido.');
-        a.qtd = Number((a.qtd / f).toFixed(6));
+        a.qtd = Number((type === 'SPLIT' ? a.qtd * f : a.qtd / f).toFixed(6));
         state.eventosCorporativos.push({ type, date, ticker: a.ticker, corretora: a.corretora, fator: f, note });
       } else if (type === 'WRITE_OFF') {
         state.eventosCorporativos.push({ type, date, ticker: a.ticker, corretora: a.corretora, qtdBaixada: a.qtd, note });
         state.ativos.splice(idx, 1);
       }
-
-      saveState();
-      closeCorpEventModal();
-      renderAll();
-      showToast(`Evento ${type} aplicado em ${a.ticker}!`);
+      saveState(); closeCorpEventModal(); renderAll(); showToast(`Evento ${type} aplicado em ${a.ticker}!`);
     }
 
-    function renderAll() {
+    // Navegação & Renderização
+    function renderNav() {
+      document.getElementById('desktopNav').innerHTML = TABS.map(t => `<button onclick="switchTab('${t.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition whitespace-nowrap ${t.id===activeTab?'bg-emerald-600 text-white shadow-sm':'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}">${t.label}</button>`).join('');
+      document.getElementById('mobileBottomNav').innerHTML = TABS.map(t => `<button onclick="switchTab('${t.id}')" class="flex flex-col items-center gap-0.5 px-2.5 py-1 text-[10px] ${t.id===activeTab?'text-emerald-600 dark:text-emerald-400 font-bold':'text-slate-500'}"><span class="text-base">${t.icon}</span><span>${t.short}</span></button>`).join('');
+    }
+    function switchTab(id) {
+      activeTab = id;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${id}`));
       renderNav();
-      renderResumo();
-      renderProventos();
-      renderIndependencia();
-      renderIRPF();
-      renderAtivos();
+      if (id === 'resumo') renderResumo();
+      if (id === 'independencia') renderIndependencia();
+    }
+    function destroyChart(k) { if (charts[k]) { charts[k].destroy(); charts[k] = null; } }
+    function chartColors() { const d = state.theme === 'dark'; return { text: d ? '#cbd5e1' : '#475569' }; }
+
+    function computedAtivos() {
+      const rows = state.ativos.map(a => {
+        const isUsd = a.moeda === 'USD', fx = isUsd ? (Number(a.fxMedio) || 1) : 1;
+        const custoBrl = isUsd ? (Number(a.custoUsd) || 0) * fx : Number(a.custo || 0);
+        const cotacaoBrl = isUsd ? (Number(a.cotacaoUsd) || 0) * fx : Number(a.cotacao || 0);
+        const mercado = a.qtd * cotacaoBrl;
+        const pmFiscal = a.qtd > 0 ? custoBrl / a.qtd : 0;
+        return { ...a, isUsd, fx, custoBrl, cotacaoBrl, mercado, pmFiscal };
+      });
+      const totalMercado = rows.reduce((s, r) => s + r.mercado, 0) || 1;
+      rows.forEach(r => r.pctCarteira = (r.mercado / totalMercado) * 100);
+      return { rows, totalMercado };
+    }
+    function setBroker(b) { activeBroker = (activeBroker === b && b !== 'Todas') ? 'Todas' : b; renderResumo(); }
+
+    function renderResumo() {
+      const { rows: allPos, totalMercado } = computedAtivos();
+      const filtered = activeBroker === 'Todas' ? allPos : allPos.filter(r => r.corretora === activeBroker);
+      document.getElementById('brokerPills').innerHTML = BROKERS.map(b => {
+        const subM = b === 'Todas' ? totalMercado : allPos.filter(r => r.corretora === b).reduce((s, r) => s + r.mercado, 0);
+        const active = b === activeBroker;
+        return `<button onclick="setBroker('${b}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition whitespace-nowrap ${active?'bg-slate-900 text-white dark:bg-emerald-600 border-slate-900':'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'}">${b} · ${fmtBRL(subM)}</button>`;
+      }).join('');
+      document.getElementById('brokerGrid').innerHTML = ['Clear', 'Nubank', 'Avenue', 'Mercado Bitcoin'].map(b => {
+        const sub = allPos.filter(r => r.corretora === b);
+        const bm = sub.reduce((s, r) => s + r.mercado, 0), bc = sub.reduce((s, r) => s + r.custoBrl, 0);
+        const pct = totalMercado > 0 ? (bm / totalMercado) * 100 : 0, st = BROKER_STYLE[b];
+        return `<button type="button" onclick="setBroker('${b}')" class="text-left p-4 rounded-2xl border-2 transition ${activeBroker===b?`${st.border} bg-slate-50 dark:bg-slate-800/80`:'border-slate-100 dark:border-slate-800'}">
+          <div class="flex items-center justify-between mb-2"><span class="text-xs font-bold">${b}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${st.badge}">${pct.toFixed(1)}%</span></div>
+          <p class="text-lg font-extrabold">${fmtBRL(bm)}</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Custo: <strong>${fmtBRL(bc)}</strong></p>
+        </button>`;
+      }).join('');
+      const mercado = filtered.reduce((s, r) => s + r.mercado, 0), custo = filtered.reduce((s, r) => s + r.custoBrl, 0);
+      const rentPct = custo > 0 ? ((mercado - custo) / custo) * 100 : 0;
+      document.getElementById('heroPatrimonio').textContent = fmtBRL(mercado);
+      document.getElementById('heroInvestido').textContent = fmtBRL(custo);
+      document.getElementById('heroFiltroLabel').textContent = `Filtro: ${activeBroker} (${filtered.length} posições)`;
+      const rentEl = document.getElementById('heroRentPct');
+      rentEl.textContent = `${rentPct >= 0 ? '▲ +' : '▼ '}${Math.abs(rentPct).toFixed(2)}%`;
+      rentEl.className = rentPct >= 0 ? 'text-sm font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400' : 'text-sm font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400';
+
+      document.getElementById('portfolioTables').innerHTML = ['Renda Fixa', 'Ação', 'FII', 'ETF'].map(cls => {
+        const items = filtered.filter(r => r.classe === cls).sort((a, b) => b.mercado - a.mercado);
+        if (!items.length) return '';
+        return `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+          <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-800/40">
+            <h3 class="text-sm font-bold">${cls} (${items.length})</h3>
+            <span class="text-xs font-bold">${fmtBRL(items.reduce((s, r) => s + r.mercado, 0))}</span>
+          </div>
+          <div class="overflow-x-auto"><table class="w-full text-sm border-collapse min-w-[780px]">
+            <thead><tr class="text-[11px] uppercase text-slate-500 border-b border-slate-100 dark:border-slate-800">
+              <th class="py-2.5 px-4 text-left">Ativo</th><th class="py-2.5 px-3 text-left">Corretora</th><th class="py-2.5 px-3 text-right">Qtd</th>
+              <th class="py-2.5 px-3 text-right">PM Fiscal</th><th class="py-2.5 px-3 text-right">Cotação</th><th class="py-2.5 px-3 text-right">Mercado BRL</th><th class="py-2.5 px-4 text-right">% Cart.</th>
+            </tr></thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">${items.map(r => `<tr>
+              <td class="py-3 px-4 font-bold">${r.ticker}</td>
+              <td class="py-3 px-3"><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${(BROKER_STYLE[r.corretora]||BROKER_STYLE.Clear).badge}">${r.corretora}</span></td>
+              <td class="py-3 px-3 text-right">${fmtNum(r.qtd)}</td>
+              <td class="py-3 px-3 text-right">${fmtBRL(r.pmFiscal)}</td>
+              <td class="py-3 px-3 text-right">${r.isUsd ? `${fmtUSD(r.cotacaoUsd)} (FX ${r.fx})` : fmtBRL(r.cotacao)}</td>
+              <td class="py-3 px-3 text-right font-semibold">${fmtBRL(r.mercado)}</td>
+              <td class="py-3 px-4 text-right">${r.pctCarteira.toFixed(2)}%</td>
+            </tr>`).join('')}</tbody>
+          </table></div>
+        </div>`;
+      }).join('');
+
+      const cc = chartColors();
+      destroyChart('evolucao');
+      charts.evolucao = new Chart(document.getElementById('chartEvolucao'), {
+        type: 'bar',
+        data: { labels: ['2020','2021','2022','2023','2024','2025','2026'], datasets: [{ label: 'Valor Investido', data: [0.16,0.3,0.47,0.65,0.79,0.91,1].map(f => Number((custo*f).toFixed(2))), backgroundColor: '#16a34a', borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: cc.text } } } }
+      });
+      destroyChart('provAno');
+      const pYears = Object.keys(state.proventosAnuais);
+      charts.provAno = new Chart(document.getElementById('chartProventosAno'), {
+        type: 'bar',
+        data: { labels: pYears, datasets: [{ label: 'Proventos (Origem)', data: pYears.map(y => state.proventosAnuais[y].div + state.proventosAnuais[y].jcp + state.proventosAnuais[y].fii), backgroundColor: '#2563eb', borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: cc.text } } } }
+      });
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      applyTheme();
-      renderAll();
-      ['ceAtivoIdx', 'ceBonusQty', 'ceBonusCost', 'ceFactor'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.addEventListener('input', updateCorpEventPreview);
+    function renderProventos() {
+      const years = Object.keys(state.proventosAnuais);
+      let tDiv = 0, tJcp = 0, tFii = 0;
+      document.getElementById('tbodyProventos').innerHTML = years.map(y => {
+        const p = state.proventosAnuais[y], tot = p.div + p.jcp + p.fii;
+        tDiv += p.div; tJcp += p.jcp; tFii += p.fii;
+        return `<tr><td class="py-3 px-3 font-bold">${y}</td><td class="py-3 px-3 text-right">${fmtBRL(p.div)}</td><td class="py-3 px-3 text-right">${fmtBRL(p.jcp)}</td><td class="py-3 px-3 text-right">${fmtBRL(p.fii)}</td><td class="py-3 px-3 text-right font-bold text-emerald-600">${fmtBRL(tot)}</td></tr>`;
+      }).join('');
+      const totAll = tDiv + tJcp + tFii;
+      document.getElementById('tfootProventos').innerHTML = `<tr><td class="py-3 px-3">TOTAL</td><td class="py-3 px-3 text-right">${fmtBRL(tDiv)}</td><td class="py-3 px-3 text-right">${fmtBRL(tJcp)}</td><td class="py-3 px-3 text-right">${fmtBRL(tFii)}</td><td class="py-3 px-3 text-right text-emerald-600">${fmtBRL(totAll)}</td></tr>`;
+      document.getElementById('proventosKpis').innerHTML = [['Dividendos',tDiv],['JCP',tJcp],['FIIs',tFii],['Total',totAll]].map(([l,v]) => `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4"><p class="text-xs text-slate-500">${l}</p><p class="text-xl font-extrabold mt-1">${fmtBRL(v)}</p></div>`).join('');
+    }
+
+    function renderIndependencia() {
+      const sel = document.getElementById('indAnoSelect'), allYears = Object.keys(state.gastosAnuais);
+      if (!sel.options.length) sel.innerHTML = allYears.map(y => `<option value="${y}" ${y==='2026'?'selected':''}>${y}</option>`).join('');
+      const ano = sel.value || '2026', gastos = state.gastosAnuais[ano] || 0, pObj = state.proventosAnuais[ano];
+      const prov = pObj ? (pObj.div + pObj.jcp + pObj.fii) : 0;
+      document.getElementById('indKpiGastos').textContent = fmtBRL(gastos);
+      document.getElementById('indKpiProventos').textContent = fmtBRL(prov);
+      document.getElementById('indKpiCobertura').textContent = `${(gastos ? (prov/gastos)*100 : 0).toFixed(2)}%`;
+      const cc = chartColors();
+      destroyChart('independencia');
+      charts.independencia = new Chart(document.getElementById('chartIndependencia'), {
+        type: 'line',
+        data: { labels: allYears, datasets: [
+          { label: 'RENDA PASSIVA', data: allYears.map(y => state.proventosAnuais[y] ? state.proventosAnuais[y].div + state.proventosAnuais[y].jcp + state.proventosAnuais[y].fii : null), borderColor: '#2563eb', tension: 0.2 },
+          { label: 'GASTOS ANUAIS', data: allYears.map(y => state.gastosAnuais[y]), borderColor: '#dc2626', borderDash: [7,5], tension: 0.2 }
+        ]},
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: cc.text } } } }
       });
-    });
+    }
+
+    function renderIRPF() {
+      const { rows: pos } = computedAtivos();
+      document.getElementById('irpfTotalCusto').textContent = `Custo Total: ${fmtBRL(pos.reduce((s, r) => s + r.custoBrl, 0))}`;
+      document.getElementById('irpfList').innerHTML = pos.map(r => {
+        const desc = r.isUsd
+          ? `${fmtNum(r.qtd)} cotas de ${r.ticker} (${r.nome}), custo de ${fmtUSD(r.custoUsd)} (FX médio ${r.fx} -> ${fmtBRL(r.custoBrl)}), base 31/12/2025 ${fmtBRL(r.base2025Brl || 0)}, custódia ${r.corretora}.`
+          : `${fmtNum(r.qtd)} de ${r.ticker} (${r.nome}), CNPJ ${r.cnpj}, PM fiscal ${fmtBRL(r.pmFiscal)}, custo total ${fmtBRL(r.custoBrl)}, custódia ${r.corretora}.`;
+        return `<div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs sm:text-sm"><strong>${r.ticker} (${r.corretora}) · ${r.codigoIrpf}</strong> — ${desc}</div>
+          <button onclick="copyText('${desc.replace(/'/g,"\\'")}', this)" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Copiar</button>
+        </div>`;
+      }).join('');
+    }
+
+    function renderAtivos() {
+      document.getElementById('tbodyAtivos').innerHTML = state.ativos.map((a, idx) => {
+        const isUsd = a.moeda === 'USD';
+        return `<tr>
+          <td class="py-2.5 px-2 font-bold">${a.ticker}</td>
+          <td class="py-2.5 px-2">${a.corretora}</td>
+          <td class="py-2.5 px-2">${a.moeda}</td>
+          <td class="py-2.5 px-2 text-right">${fmtNum(a.qtd)}</td>
+          <td class="py-2.5 px-2"><input type="text" value="${a.cnpj}" onchange="updateAtivo(${idx},'cnpj',this.value)" class="w-40 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-transparent text-xs font-mono" /></td>
+          <td class="py-2.5 px-2 text-right">${isUsd ? `<input type="number" step="0.01" value="${a.custoUsd}" onchange="updateAtivo(${idx},'custoUsd',parseFloat(this.value)||0)" class="w-24 text-right px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-transparent text-xs" />` : '—'}</td>
+          <td class="py-2.5 px-2 text-right">${isUsd ? `<input type="number" step="0.0001" value="${a.fxMedio}" onchange="updateAtivo(${idx},'fxMedio',parseFloat(this.value)||1)" class="w-24 text-right px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-transparent text-xs" />` : '—'}</td>
+          <td class="py-2.5 px-2 text-right">${isUsd
+            ? `<input type="number" step="0.01" value="${a.cotacaoUsd}" onchange="updateAtivo(${idx},'cotacaoUsd',parseFloat(this.value)||0)" class="w-24 text-right px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-transparent text-xs font-semibold" />`
+            : `<input type="number" step="0.01" value="${a.cotacao}" onchange="updateAtivo(${idx},'cotacao',parseFloat(this.value)||0)" class="w-24 text-right px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-transparent text-xs font-semibold" />`}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function updateAtivo(idx, field, val) { state.ativos[idx][field] = val; saveState(); renderResumo(); renderIRPF(); showToast(`Atualizado: ${state.ativos[idx].ticker}`); }
+    function renderAll() { renderNav(); renderResumo(); renderProventos(); renderIndependencia(); renderIRPF(); renderAtivos(); }
+    window.addEventListener('DOMContentLoaded', async () => { applyTheme(); renderAll(); await getSessionUser(); });
   </script>
 </body>
 </html>
