@@ -283,8 +283,8 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
               <div>
-                <h3 class="text-sm font-bold">Importar Ativos / Posição (XLS, XLSX ou CSV)</h3>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Reconhece planilhas da <strong>B3</strong> (<code>Produto</code>, <code>Instituição</code>, <code>Quantidade</code>, <code>Preço Médio</code>/<code>Valor Atualizado</code>) e modelos próprios.</p>
+                <h3 class="text-sm font-bold">Importar Movimentação / Posição (XLS, XLSX ou CSV)</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Reconhece <code>Entrada/Saída</code> + <code>Valor da Operação</code> / <code>Preço unitário</code> da B3 e acumula quantidade/custo no par <strong>ticker + corretora</strong>.</p>
               </div>
               <input id="xlsAtivosFile" type="file" accept=".xls,.xlsx,.csv" class="block w-full text-xs file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-indigo-600 file:text-white file:font-semibold hover:file:bg-indigo-700" />
               <div class="flex flex-wrap gap-2">
@@ -295,8 +295,8 @@
 
             <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
               <div>
-                <h3 class="text-sm font-bold">Importar Proventos / Movimentação (XLS, XLSX ou CSV)</h3>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Reconhece <strong>Movimentação da B3</strong> (<code>Pagamento</code>, <code>Tipo de Evento</code>, <code>Produto</code>, <code>Valor da Operação</code>) e soma em <code>div</code>, <code>jcp</code> ou <code>fii</code>.</p>
+                <h3 class="text-sm font-bold">Importar Proventos / Eventos (XLS, XLSX ou CSV)</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Lê <code>Data</code>/<code>Pagamento</code>, <code>Movimentação</code>/<code>Tipo de Evento</code> e <code>Valor da Operação</code>, somando em <code>div</code>, <code>jcp</code> ou <code>fii</code>.</p>
               </div>
               <input id="xlsProventosFile" type="file" accept=".xls,.xlsx,.csv" class="block w-full text-xs file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-amber-600 file:text-white file:font-semibold hover:file:bg-amber-700" />
               <div class="flex flex-wrap gap-2">
@@ -528,7 +528,7 @@
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Fo45RlfKPTZOnZYQ8ZkETQ_d3JU0I9b';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_6';
+    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_7';
     const TABS = [
       { id: 'resumo',        label: 'Resumo',              short: 'Resumo',     icon: '📊' },
       { id: 'lancamento',    label: 'Lançamento',          short: 'Lançar',     icon: '➕' },
@@ -758,8 +758,7 @@
     function extractTickerB3(raw) {
       const s = String(raw || '').trim();
       if (!s) return '';
-      const first = s.split(/\s+-\s+|\s+\|/)[0].trim().toUpperCase();
-      return first;
+      return s.split(/\s+-\s+|\s+\|/)[0].trim().toUpperCase();
     }
     function inferClasseB3(ticker, rawClasse) {
       const c = String(rawClasse || '').toLowerCase();
@@ -777,36 +776,37 @@
         const d = XLSX.SSF.parse_date_code(val);
         return d && d.y ? String(d.y) : '';
       }
-      const s = String(val).trim();
-      const m = s.match(/(\d{4})/);
+      const m = String(val).trim().match(/(\d{4})/);
       return m ? m[1] : '';
     }
     async function readSpreadsheetRows(file) {
       const buf = await file.arrayBuffer();
       const wb = XLSX.read(buf, { type: 'array' });
       const sheet = wb.Sheets[wb.SheetNames[0]];
-      const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-      return rawRows.map(row => {
+      const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+      let headerIdx = matrix.findIndex(row =>
+        row.some(cell => /produto|ticker|ativo|movimentacao|movimentação|tipo de evento/i.test(String(cell)))
+      );
+      if (headerIdx < 0) headerIdx = 0;
+      const headers = matrix[headerIdx].map(h => String(h || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim());
+      return matrix.slice(headerIdx + 1).filter(row => row.some(c => String(c || '').trim() !== '')).map(row => {
         const norm = {};
-        Object.keys(row).forEach(k => {
-          const cleanKey = String(k).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-          norm[cleanKey] = row[k];
-        });
+        headers.forEach((h, i) => { if (h) norm[h] = row[i] ?? ''; });
         return norm;
       });
     }
     function downloadTemplateXLS(kind) {
       const wb = XLSX.utils.book_new();
       const data = kind === 'ativos'
-        ? [{ Produto: 'WEGE3 - WEG S.A.', Instituicao: 'Nubank', Classe: 'Ação', Moeda: 'BRL', Quantidade: 100, Custo: 3800, Cotacao: 42.5, CNPJ: '84.429.695/0001-11', CodigoIRPF: '03 / 01' }]
-        : [{ Pagamento: '15/06/2026', 'Tipo de Evento': 'Dividendo', Produto: 'BBAS3 - BANCO DO BRASIL S.A.', 'Valor da Operação': 150.5 }];
+        ? [{ 'Entrada/Saída': 'Credito', Data: '10/03/2020', Movimentação: 'Transferência - Liquidação', Produto: 'WEGE3 - WEG S.A.', Instituição: 'Nubank', Quantidade: 100, 'Preço unitário': 38, 'Valor da Operação': 3800 }]
+        : [{ Data: '15/06/2020', Movimentação: 'Dividendo', Produto: 'BBAS3 - BANCO DO BRASIL S.A.', Instituição: 'Nubank', 'Valor da Operação': 150.5 }];
       const ws = XLSX.utils.json_to_sheet(data);
-      XLSX.utils.book_append_sheet(wb, ws, kind === 'ativos' ? 'Posicao' : 'Movimentacao');
-      XLSX.writeFile(wb, kind === 'ativos' ? 'modelo_ativos_b3.xlsx' : 'modelo_proventos_b3.xlsx');
+      XLSX.utils.book_append_sheet(wb, ws, 'B3');
+      XLSX.writeFile(wb, kind === 'ativos' ? 'modelo_movimentacao_ativos_b3.xlsx' : 'modelo_proventos_b3.xlsx');
     }
     async function importAtivosSpreadsheet() {
       const file = document.getElementById('xlsAtivosFile').files[0];
-      if (!file) return showToast('Selecione um arquivo XLS, XLSX ou CSV de ativos.');
+      if (!file) return showToast('Selecione um arquivo XLS, XLSX ou CSV.');
       const rows = await readSpreadsheetRows(file);
       if (!rows.length) return showToast('Planilha vazia ou sem linhas.');
       let added = 0, updated = 0;
@@ -814,47 +814,56 @@
         const rawProd = r.produto || r.ticker || r.ativo || r.codigo || '';
         const ticker = extractTickerB3(rawProd);
         if (!ticker) return;
+        const mov = String(r.movimentacao || r['tipo de evento'] || r.evento || '').toLowerCase();
+        if (mov.includes('divid') || mov.includes('jcp') || mov.includes('juros') || mov.includes('rendimento')) return;
+        const es = String(r['entrada/saida'] || r.entrada_saida || r.dc || r.tipo || '').toLowerCase();
+        const isOut = es.includes('debit') || es.includes('saida') || es.includes('venda');
         const corretora = normalizeBroker(r.instituicao || r.corretora || r.custodia || 'Nubank');
-        const moeda = String(r.moeda || (corretora === 'Avenue' ? 'USD' : 'BRL')).toUpperCase() === 'USD' ? 'USD' : 'BRL';
-        const classe = inferClasseB3(ticker, r.classe || r.segmento || r.tipo || '');
+        const classe = inferClasseB3(ticker, r.classe || r.segmento || '');
         const qtd = parseNumVal(r.quantidade ?? r.qtd ?? r.saldo);
-        const custoB3 = parseNumVal(r.custo ?? r.custo_brl ?? r['preco medio'] ?? r['valor aplicado'] ?? r['valor atualizado']);
-        const cotacaoB3 = parseNumVal(r.cotacao ?? r.cotacao_brl ?? r['preco de fechamento'] ?? r['fechamento'] ?? (qtd ? custoB3 / qtd : 0));
-        const item = {
-          ticker,
-          nome: String(r.nome || rawProd || ticker).trim(),
-          classe,
-          corretora,
-          moeda,
-          qtd,
-          custo: moeda === 'BRL' ? custoB3 : 0,
-          cotacao: moeda === 'BRL' ? cotacaoB3 : 0,
-          custoUsd: moeda === 'USD' ? parseNumVal(r.custousd ?? r.custo_usd ?? r.custo) : 0,
-          fxMedio: moeda === 'USD' ? (parseNumVal(r.fxmedio ?? r.fx_medio ?? r.cambio) || 5.6776) : 1,
-          cotacaoUsd: moeda === 'USD' ? parseNumVal(r.cotacaousd ?? r.cotacao_usd ?? r.cotacao) : 0,
-          prov: 0,
-          cnpj: String(r.cnpj || '00.000.000/0000-00').trim(),
-          codigoIrpf: String(r.codigoirpf || r.codigo_irpf || (classe === 'FII' ? '07 / 03' : classe === 'Renda Fixa' ? '04 / 02' : '03 / 01')).trim()
-        };
-        const idx = state.ativos.findIndex(a => a.ticker === ticker && a.corretora === corretora);
-        if (idx >= 0) { item.prov = state.ativos[idx].prov || 0; state.ativos[idx] = item; updated++; }
-        else { state.ativos.push(item); added++; }
+        const unit = parseNumVal(r['preco unitario'] ?? r.preco_unitario ?? r['preco medio'] ?? r.cotacao);
+        const valOp = parseNumVal(r['valor da operacao'] ?? r.valor_da_operacao ?? r.custo ?? r.valor) || (qtd * unit);
+        const cotacao = unit || (qtd ? valOp / qtd : 0);
+
+        let idx = state.ativos.findIndex(a => a.ticker === ticker && a.corretora === corretora);
+        if (idx < 0) {
+          state.ativos.push({
+            ticker, nome: String(r.nome || rawProd || ticker).trim(), classe, corretora, moeda: 'BRL',
+            qtd: 0, custo: 0, custoUsd: 0, fxMedio: 1, cotacao, cotacaoUsd: 0, prov: 0,
+            cnpj: String(r.cnpj || '00.000.000/0000-00').trim(),
+            codigoIrpf: classe === 'FII' ? '07 / 03' : classe === 'Renda Fixa' ? '04 / 02' : '03 / 01'
+          });
+          idx = state.ativos.length - 1;
+          added++;
+        } else {
+          updated++;
+        }
+        const a = state.ativos[idx];
+        if (isOut) {
+          const pmAtual = a.qtd > 0 ? a.custo / a.qtd : 0;
+          a.qtd = Math.max(0, Number((a.qtd - qtd).toFixed(6)));
+          a.custo = Math.max(0, Number((a.custo - qtd * pmAtual).toFixed(2)));
+        } else {
+          a.qtd = Number((a.qtd + qtd).toFixed(6));
+          a.custo = Number((a.custo + valOp).toFixed(2));
+        }
+        if (cotacao > 0) a.cotacao = Number(cotacao.toFixed(4));
       });
       saveState(); renderAll();
-      const msg = `Planilha de ativos importada: ${added} novos, ${updated} atualizados.`;
+      const msg = `Movimentação importada: ${added} novos, ${updated} atualizados.`;
       document.getElementById('xlsStatus').textContent = msg;
       showToast(msg);
     }
     async function importProventosSpreadsheet() {
       const file = document.getElementById('xlsProventosFile').files[0];
-      if (!file) return showToast('Selecione um arquivo XLS, XLSX ou CSV de proventos/movimentação.');
+      if (!file) return showToast('Selecione um arquivo XLS, XLSX ou CSV de proventos.');
       const rows = await readSpreadsheetRows(file);
       if (!rows.length) return showToast('Planilha vazia ou sem linhas.');
       let provCount = 0, evtCount = 0;
       rows.forEach(r => {
-        const tipoEv = String(r['tipo de evento'] || r.tipo || r.evento || '').toLowerCase();
-        const ano = String(r.ano || parseYearFromDate(r.pagamento || r['data de pagamento'] || r.data || '') || '');
-        const valor = parseNumVal(r['valor da operacao'] ?? r.valor ?? r.valor_liquido ?? r.total);
+        const tipoEv = String(r.movimentacao || r['tipo de evento'] || r.tipo || r.evento || '').toLowerCase();
+        const ano = String(r.ano || parseYearFromDate(r.data || r.pagamento || r['data de pagamento'] || '') || '');
+        const valor = parseNumVal(r['valor da operacao'] ?? r.valor_da_operacao ?? r.valor ?? r.valor_liquido ?? r.total);
         const ticker = extractTickerB3(r.produto || r.ticker || '');
         const corretora = normalizeBroker(r.instituicao || r.corretora || 'Nubank');
 
@@ -883,7 +892,7 @@
         provCount++;
       });
       saveState(); renderAll();
-      const msg = `Planilha B3 importada: ${provCount} proventos somados, ${evtCount} bonificações aplicadas.`;
+      const msg = `Proventos B3 importados: ${provCount} lançamentos somados, ${evtCount} bonificações aplicadas.`;
       document.getElementById('xlsStatus').textContent = msg;
       showToast(msg);
     }
@@ -1101,7 +1110,7 @@
       if (provLabel) provLabel.textContent = fmtBRL(totProvAll);
 
       document.getElementById('brokerPills').innerHTML = BROKERS.map(b => {
-        const subM = b === 'Todas' ? allPos.reduce((s, r) => s + r.mercado, 0) : allPos.filter(r => r.corretora === b).reduce((s, r) => s + r.mercado, 0);
+        const subM = b === 'Todas' ? totalMercado : allPos.filter(r => r.corretora === b).reduce((s, r) => s + r.mercado, 0);
         const active = b === activeBroker;
         return `<button onclick="setBroker('${b}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition whitespace-nowrap ${active?'bg-slate-900 text-white dark:bg-emerald-600 border-slate-900':'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'}">${b} · ${fmtBRL(subM)}</button>`;
       }).join('');
