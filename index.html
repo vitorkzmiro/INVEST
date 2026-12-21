@@ -107,7 +107,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <div>
             <h2 class="text-base font-bold">Lançamento</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Central de cadastros: <strong>+ Ativo</strong>, <strong>+ Provento</strong>, <strong>+ Evento</strong> e <strong>Importar XLS/XLSX (B3)</strong>.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Central de cadastros: <strong>+ Ativo</strong>, <strong>+ Provento</strong>, <strong>+ Evento</strong> (incluindo Venda) e <strong>Importar XLS/XLSX (B3)</strong>.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="setLancSubtab('ativo')" id="btnSub-ativo" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">+ Ativo</button>
@@ -239,6 +239,7 @@
               <div>
                 <label class="block font-semibold mb-1">Tipo de evento</label>
                 <select id="ceType" onchange="toggleCorpEventFields()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
+                  <option value="SELL">Venda (baixa qtd + PM fiscal)</option>
                   <option value="BONUS">Bonificação (+ cotas)</option>
                   <option value="SPLIT">Desdobramento (ex.: 1→2)</option>
                   <option value="MERGE">Agrupamento (ex.: 10→1)</option>
@@ -254,7 +255,17 @@
               <label class="block font-semibold mb-1">Ativo / Corretora</label>
               <select id="ceAtivoIdx" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold"></select>
             </div>
-            <div id="ceBonusFields" class="grid grid-cols-2 gap-3">
+            <div id="ceSellFields" class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-semibold mb-1">Quantidade vendida</label>
+                <input id="ceSellQty" type="number" step="0.00001" min="0" placeholder="Ex.: 50" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Valor total da venda (R$)</label>
+                <input id="ceSellTotal" type="number" step="0.01" min="0" placeholder="Ex.: 1200,00" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+              </div>
+            </div>
+            <div id="ceBonusFields" class="hidden grid grid-cols-2 gap-3">
               <div>
                 <label class="block font-semibold mb-1">Qtd bonificada</label>
                 <input id="ceBonusQty" type="number" step="0.00001" min="0" placeholder="Ex.: 10" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
@@ -270,7 +281,7 @@
             </div>
             <div>
               <label class="block font-semibold mb-1">Observação (opcional)</label>
-              <input id="ceNote" type="text" placeholder="Ex.: Bonificação 5%" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+              <input id="ceNote" type="text" placeholder="Ex.: Venda parcial 2021" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
             </div>
             <div id="cePreview" class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-[11px] text-slate-600 dark:text-slate-300"></div>
             <div class="flex justify-end pt-1">
@@ -284,7 +295,7 @@
             <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
               <div>
                 <h3 class="text-sm font-bold">Importar Movimentação / Posição (XLS, XLSX ou CSV)</h3>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Reconhece <code>Entrada/Saída</code> + <code>Valor da Operação</code> / <code>Preço unitário</code> da B3 e acumula quantidade/custo no par <strong>ticker + corretora</strong>.</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Reconhece <code>Entrada/Saída</code> e <code>Venda</code>/<code>Débito</code>/<code>Saída</code> da B3 para abater posições vendidas.</p>
               </div>
               <input id="xlsAtivosFile" type="file" accept=".xls,.xlsx,.csv" class="block w-full text-xs file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-indigo-600 file:text-white file:font-semibold hover:file:bg-indigo-700" />
               <div class="flex flex-wrap gap-2">
@@ -542,7 +553,7 @@
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Fo45RlfKPTZOnZYQ8ZkETQ_d3JU0I9b';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_9';
+    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_10';
     const YEARS_AXIS = ['2020','2021','2022','2023','2024','2025','2026'];
     const TABS = [
       { id: 'resumo',        label: 'Resumo',              short: 'Resumo',     icon: '📊' },
@@ -639,13 +650,11 @@
       if (!state.evolucaoPorAno || typeof state.evolucaoPorAno !== 'object') state.evolucaoPorAno = {};
       state.evolucaoPorAno[y] = Number(((state.evolucaoPorAno[y] || 0) + (Number(deltaVal) || 0)).toFixed(2));
     }
-
     function pushLancHistory(category, title, detail) {
       if (!Array.isArray(state.historicoLancamentos)) state.historicoLancamentos = [];
       state.historicoLancamentos.push({ ts: new Date().toLocaleString('pt-BR'), category, title, detail });
       if (state.historicoLancamentos.length > 300) state.historicoLancamentos = state.historicoLancamentos.slice(-300);
     }
-
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg; el.classList.remove('hidden');
@@ -797,6 +806,9 @@
     }
 
     // XLS / XLSX / B3 Helpers
+    function stripAccents(str) {
+      return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    }
     function parseNumVal(val) {
       if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
       if (val == null) return 0;
@@ -808,7 +820,7 @@
       return Number.isFinite(n) ? n : 0;
     }
     function normalizeBroker(raw) {
-      const s = String(raw || '').toLowerCase();
+      const s = stripAccents(raw);
       if (s.includes('clear')) return 'Clear';
       if (s.includes('avenue')) return 'Avenue';
       if (s.includes('mercado bitcoin') || s.includes('mb')) return 'Mercado Bitcoin';
@@ -820,7 +832,7 @@
       return s.split(/\s+-\s+|\s+\|/)[0].trim().toUpperCase();
     }
     function inferClasseB3(ticker, rawClasse) {
-      const c = String(rawClasse || '').toLowerCase();
+      const c = stripAccents(rawClasse);
       if (c.includes('fii') || c.includes('imobili')) return 'FII';
       if (c.includes('etf')) return 'ETF';
       if (c.includes('tesouro') || c.includes('renda fixa')) return 'Renda Fixa';
@@ -847,7 +859,7 @@
         row.some(cell => /produto|ticker|ativo|movimentacao|movimentação|tipo de evento/i.test(String(cell)))
       );
       if (headerIdx < 0) headerIdx = 0;
-      const headers = matrix[headerIdx].map(h => String(h || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim());
+      const headers = matrix[headerIdx].map(h => stripAccents(h));
       return matrix.slice(headerIdx + 1).filter(row => row.some(c => String(c || '').trim() !== '')).map(row => {
         const norm = {};
         headers.forEach((h, i) => { if (h) norm[h] = row[i] ?? ''; });
@@ -868,25 +880,26 @@
       if (!file) return showToast('Selecione um arquivo XLS, XLSX ou CSV.');
       const rows = await readSpreadsheetRows(file);
       if (!rows.length) return showToast('Planilha vazia ou sem linhas.');
-      let added = 0, updated = 0;
+      let added = 0, updated = 0, sold = 0;
       rows.forEach(r => {
         const rawProd = r.produto || r.ticker || r.ativo || r.codigo || '';
         const ticker = extractTickerB3(rawProd);
         if (!ticker) return;
-        const mov = String(r.movimentacao || r['tipo de evento'] || r.evento || '').toLowerCase();
+        const mov = stripAccents(r.movimentacao || r['tipo de evento'] || r.evento || '');
         if (mov.includes('divid') || mov.includes('jcp') || mov.includes('juros') || mov.includes('rendimento')) return;
-        const es = String(r['entrada/saida'] || r.entrada_saida || r.dc || r.tipo || '').toLowerCase();
-        const isOut = es.includes('debit') || es.includes('saida') || es.includes('venda');
+        const es = stripAccents(r['entrada/saida'] || r.entrada_saida || r.dc || r.tipo || '');
+        const isOut = es.includes('debit') || es.includes('saida') || es.includes('venda') || mov.includes('venda') || mov.includes('saida') || mov.includes('debit');
         const corretora = normalizeBroker(r.instituicao || r.corretora || r.custodia || 'Nubank');
         const classe = inferClasseB3(ticker, r.classe || r.segmento || '');
         const qtd = parseNumVal(r.quantidade ?? r.qtd ?? r.saldo);
         const unit = parseNumVal(r['preco unitario'] ?? r.preco_unitario ?? r['preco medio'] ?? r.cotacao);
         const valOp = parseNumVal(r['valor da operacao'] ?? r.valor_da_operacao ?? r.custo ?? r.valor) || (qtd * unit);
         const cotacao = unit || (qtd ? valOp / qtd : 0);
-        const ano = parseYearFromDate(r.data || r.ano || '') || '2020';
+        const ano = parseYearFromDate(r.data || r.ano || '') || '2021';
 
         let idx = state.ativos.findIndex(a => a.ticker === ticker && a.corretora === corretora);
         if (idx < 0) {
+          if (isOut) return;
           state.ativos.push({
             ticker, nome: String(r.nome || rawProd || ticker).trim(), classe, corretora, moeda: 'BRL',
             qtd: 0, custo: 0, custoUsd: 0, fxMedio: 1, cotacao, cotacaoUsd: 0, prov: 0,
@@ -901,20 +914,22 @@
         const a = state.ativos[idx];
         if (isOut) {
           const pmAtual = a.qtd > 0 ? a.custo / a.qtd : 0;
-          const deltaCost = qtd * pmAtual;
+          const deltaCost = Math.min(a.custo, qtd * pmAtual);
           a.qtd = Math.max(0, Number((a.qtd - qtd).toFixed(6)));
           a.custo = Math.max(0, Number((a.custo - deltaCost).toFixed(2)));
           addEvolucaoAno(ano, -deltaCost);
+          sold++;
+          if (a.qtd === 0) state.ativos.splice(idx, 1);
         } else {
           a.qtd = Number((a.qtd + qtd).toFixed(6));
           a.custo = Number((a.custo + valOp).toFixed(2));
           addEvolucaoAno(ano, valOp);
         }
-        if (cotacao > 0) a.cotacao = Number(cotacao.toFixed(4));
+        if (cotacao > 0 && state.ativos[idx]) state.ativos[idx].cotacao = Number(cotacao.toFixed(4));
       });
-      pushLancHistory('ATIVO', `Importação XLS (${file.name})`, `${added} novos · ${updated} atualizados`);
+      pushLancHistory('ATIVO', `Importação XLS (${file.name})`, `${added} novos · ${updated} atualizados · ${sold} vendas abatidas`);
       saveState(); renderAll();
-      const msg = `Movimentação importada: ${added} novos, ${updated} atualizados.`;
+      const msg = `Movimentação importada: ${added} novos, ${updated} atualizados, ${sold} vendas abatidas.`;
       document.getElementById('xlsStatus').textContent = msg;
       showToast(msg);
     }
@@ -925,7 +940,7 @@
       if (!rows.length) return showToast('Planilha vazia ou sem linhas.');
       let provCount = 0, evtCount = 0, sumVal = 0;
       rows.forEach(r => {
-        const tipoEv = String(r.movimentacao || r['tipo de evento'] || r.tipo || r.evento || '').toLowerCase();
+        const tipoEv = stripAccents(r.movimentacao || r['tipo de evento'] || r.tipo || r.evento || '');
         const ano = String(r.ano || parseYearFromDate(r.data || r.pagamento || r['data de pagamento'] || '') || '');
         const valor = parseNumVal(r['valor da operacao'] ?? r.valor_da_operacao ?? r.valor ?? r.valor_liquido ?? r.total);
         const ticker = extractTickerB3(r.produto || r.ticker || '');
@@ -1082,9 +1097,10 @@
       showToast(`Excluído: ${a.ticker} (${a.corretora})`);
     }
 
-    // Eventos Corporativos
+    // Eventos Corporativos (inclui SELL)
     function toggleCorpEventFields() {
       const type = document.getElementById('ceType').value;
+      document.getElementById('ceSellFields').classList.toggle('hidden', type !== 'SELL');
       document.getElementById('ceBonusFields').classList.toggle('hidden', type !== 'BONUS');
       document.getElementById('ceFactorField').classList.toggle('hidden', type !== 'SPLIT' && type !== 'MERGE');
       document.getElementById('ceFactorLabel').textContent = type === 'SPLIT'
@@ -1099,25 +1115,53 @@
       const curCost = a.moeda === 'USD' ? (a.custoUsd || 0) * (a.fxMedio || 1) : (a.custo || 0);
       const curPm = a.qtd > 0 ? curCost / a.qtd : 0;
       let newQty = a.qtd, newCost = curCost;
-      if (type === 'BONUS') { newQty += parseFloat(document.getElementById('ceBonusQty').value) || 0; newCost += parseFloat(document.getElementById('ceBonusCost').value) || 0; }
-      else if (type === 'SPLIT') { newQty = a.qtd * (parseFloat(document.getElementById('ceFactor').value) || 1); }
-      else if (type === 'MERGE') { const f = parseFloat(document.getElementById('ceFactor').value) || 1; newQty = f > 0 ? a.qtd / f : a.qtd; }
-      else if (type === 'WRITE_OFF') { newQty = 0; newCost = 0; }
+      if (type === 'SELL') {
+        const sQty = Math.min(a.qtd, parseFloat(document.getElementById('ceSellQty').value) || 0);
+        newQty = Math.max(0, a.qtd - sQty);
+        newCost = Math.max(0, curCost - sQty * curPm);
+      } else if (type === 'BONUS') {
+        newQty += parseFloat(document.getElementById('ceBonusQty').value) || 0;
+        newCost += parseFloat(document.getElementById('ceBonusCost').value) || 0;
+      } else if (type === 'SPLIT') {
+        newQty = a.qtd * (parseFloat(document.getElementById('ceFactor').value) || 1);
+      } else if (type === 'MERGE') {
+        const f = parseFloat(document.getElementById('ceFactor').value) || 1;
+        newQty = f > 0 ? a.qtd / f : a.qtd;
+      } else if (type === 'WRITE_OFF') {
+        newQty = 0; newCost = 0;
+      }
       const newPm = newQty > 0 ? newCost / newQty : 0;
       document.getElementById('cePreview').innerHTML = type === 'WRITE_OFF'
         ? `<strong>${a.ticker} (${a.corretora}):</strong> será removido das posições abertas, mantendo os proventos históricos.`
         : `<strong>${a.ticker} (${a.corretora}):</strong> Qtd ${fmtNum(a.qtd)} → <strong>${fmtNum(newQty)}</strong> · PM Fiscal ${fmtBRL(curPm)} → <strong>${fmtBRL(newPm)}</strong>.`;
     }
-    ['ceAtivoIdx', 'ceBonusQty', 'ceBonusCost', 'ceFactor'].forEach(id => {
+    ['ceAtivoIdx', 'ceSellQty', 'ceSellTotal', 'ceBonusQty', 'ceBonusCost', 'ceFactor'].forEach(id => {
       const el = document.getElementById(id); if (el) el.addEventListener('input', updateCorpEventPreview);
     });
-    function submitCorpEvent(e) {
+    async function submitCorpEvent(e) {
       e.preventDefault();
       const idx = parseInt(document.getElementById('ceAtivoIdx').value, 10);
       const a = state.ativos[idx]; if (!a) return;
       const type = document.getElementById('ceType').value, date = document.getElementById('ceDate').value, note = document.getElementById('ceNote').value.trim();
+      const ano = parseYearFromDate(date) || String(new Date().getFullYear());
       if (!Array.isArray(state.eventosCorporativos)) state.eventosCorporativos = [];
-      if (type === 'BONUS') {
+      if (type === 'SELL') {
+        const sQty = parseFloat(document.getElementById('ceSellQty').value) || 0;
+        const sTotal = parseFloat(document.getElementById('ceSellTotal').value) || 0;
+        if (sQty <= 0 || sQty > a.qtd) return showToast('Informe uma quantidade vendida válida (até o saldo atual).');
+        const pmAtual = a.qtd > 0 ? a.custo / a.qtd : 0;
+        const baixaCusto = Number((sQty * pmAtual).toFixed(2));
+        a.qtd = Number((a.qtd - sQty).toFixed(6));
+        a.custo = Math.max(0, Number((a.custo - baixaCusto).toFixed(2)));
+        addEvolucaoAno(ano, -baixaCusto);
+        state.eventosCorporativos.push({ type, date, ticker: a.ticker, corretora: a.corretora, qtd: sQty, valorVenda: sTotal, note });
+        pushLancHistory('EVENTO', `Venda ${a.ticker} (${a.corretora})`, `${date} · -${fmtNum(sQty)} cotas · Venda ${fmtBRL(sTotal)}`);
+        if (a.qtd === 0) {
+          const removed = state.ativos.splice(idx, 1)[0];
+          const user = await getSessionUser();
+          if (user && removed) await sb.from('portfolio_positions').delete().eq('user_id', user.id).eq('ticker', removed.ticker).eq('corretora', removed.corretora);
+        }
+      } else if (type === 'BONUS') {
         const bQty = parseFloat(document.getElementById('ceBonusQty').value) || 0;
         const bCost = parseFloat(document.getElementById('ceBonusCost').value) || 0;
         if (bQty <= 0) return showToast('Informe uma quantidade bonificada válida.');
@@ -1179,7 +1223,7 @@
       if (provLabel) provLabel.textContent = fmtBRL(totProvAll);
 
       document.getElementById('brokerPills').innerHTML = BROKERS.map(b => {
-        const subM = b === 'Todas' ? allPos.reduce((s, r) => s + r.mercado, 0) : allPos.filter(r => r.corretora === b).reduce((s, r) => s + r.mercado, 0);
+        const subM = b === 'Todas' ? totalMercado : allPos.filter(r => r.corretora === b).reduce((s, r) => s + r.mercado, 0);
         const active = b === activeBroker;
         return `<button onclick="setBroker('${b}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition whitespace-nowrap ${active?'bg-slate-900 text-white dark:bg-emerald-600 border-slate-900':'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'}">${b} · ${fmtBRL(subM)}</button>`;
       }).join('');
@@ -1237,7 +1281,7 @@
       destroyChart('evolucao');
       const evoEntries = Object.entries(state.evolucaoPorAno || {}).sort((a, b) => a[0].localeCompare(b[0]));
       let accEvo = 0;
-      const evoSeries = evoEntries.map(([y, v]) => { accEvo = Number((accEvo + Number(v || 0)).toFixed(2)); return [y, accEvo]; });
+      const evoSeries = evoEntries.map(([y, v]) => { accEvo = Math.max(0, Number((accEvo + Number(v || 0)).toFixed(2))); return [y, accEvo]; });
       const evoLabels = evoSeries.length ? evoSeries.map(x => x[0]) : ['Sem histórico'];
       const evoValues = evoSeries.length ? evoSeries.map(x => x[1]) : [0];
       charts.evolucao = new Chart(document.getElementById('chartEvolucao'), {
