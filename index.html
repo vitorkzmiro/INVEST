@@ -166,11 +166,11 @@
     <section id="tab-ativos" class="tab-panel hidden fade-in space-y-5">
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
         <div class="mb-4">
-          <h2 class="text-base font-bold">Ativos — Edição Inline (CNPJ, Cotação, Custo USD e Câmbio Médio)</h2>
+          <h2 class="text-base font-bold">Ativos — Edição Inline, Modal e Exclusão</h2>
           <p class="text-xs text-slate-500 dark:text-slate-400">Para ETFs em USD (Avenue), edite <strong>Custo USD</strong>, <strong>Câmbio Médio</strong> e <strong>Cotação USD</strong> separadamente.</p>
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-sm border-collapse min-w-[920px]">
+          <table class="w-full text-sm border-collapse min-w-[1040px]">
             <thead>
               <tr class="border-b border-slate-200 dark:border-slate-800 text-left text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <th class="py-3 px-2">Ticker</th>
@@ -181,6 +181,7 @@
                 <th class="py-3 px-2 text-right">Custo USD</th>
                 <th class="py-3 px-2 text-right">Câmbio Médio</th>
                 <th class="py-3 px-2 text-right">Cotação (BRL/USD)</th>
+                <th class="py-3 px-2 text-right">Ações</th>
               </tr>
             </thead>
             <tbody id="tbodyAtivos" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
@@ -218,6 +219,84 @@
             <button type="button" onclick="logoutSupabase()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">Sair</button>
             <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold">Entrar</button>
           </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Editar Ativo -->
+  <div id="editAtivoModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Editar Ativo</h3>
+          <p id="editAtivoSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <button type="button" onclick="closeEditAtivoModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+      </div>
+      <form onsubmit="submitEditAtivo(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="editAtivoIdx" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold mb-1">Corretora</label>
+            <select id="editCorretora" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
+              <option value="Nubank">Nubank</option>
+              <option value="Clear">Clear</option>
+              <option value="Avenue">Avenue</option>
+              <option value="Mercado Bitcoin">Mercado Bitcoin</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Classe</label>
+            <select id="editClasse" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
+              <option value="Renda Fixa">Renda Fixa</option>
+              <option value="Ação">Ação</option>
+              <option value="FII">FII</option>
+              <option value="ETF">ETF</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-semibold mb-1">Quantidade</label>
+            <input id="editQtd" type="number" step="0.00001" min="0" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <div id="editBrlCostBox">
+            <label class="block font-semibold mb-1">Custo Total (R$)</label>
+            <input id="editCusto" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <div id="editBrlPriceBox">
+            <label class="block font-semibold mb-1">Cotação (R$)</label>
+            <input id="editCotacao" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div id="editUsdBox" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-semibold mb-1">Custo (USD)</label>
+            <input id="editCustoUsd" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Câmbio Médio</label>
+            <input id="editFxMedio" type="number" step="0.0001" min="0.0001" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Cotação (USD)</label>
+            <input id="editCotacaoUsd" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold mb-1">CNPJ</label>
+            <input id="editCnpj" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Código IRPF</label>
+            <input id="editCodigoIrpf" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEditAtivoModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Salvar alterações</button>
         </div>
       </form>
     </div>
@@ -287,7 +366,7 @@
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Fo45RlfKPTZOnZYQ8ZkETQ_d3JU0I9b';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_1';
+    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_2';
     const TABS = [
       { id: 'resumo',        label: 'Resumo',              short: 'Resumo',    icon: '📊' },
       { id: 'proventos',     label: 'Proventos',           short: 'Proventos', icon: '💰' },
@@ -461,6 +540,61 @@
       saveState(); renderAll(); showToast('Dados baixados do Supabase!');
     }
 
+    // Editar & Excluir Ativo
+    function openEditAtivoModal(idx) {
+      const a = state.ativos[idx];
+      if (!a) return;
+      const isUsd = a.moeda === 'USD';
+      document.getElementById('editAtivoIdx').value = idx;
+      document.getElementById('editAtivoSubtitle').textContent = `${a.ticker} — ${a.nome}`;
+      document.getElementById('editCorretora').value = a.corretora;
+      document.getElementById('editClasse').value = a.classe;
+      document.getElementById('editQtd').value = a.qtd ?? 0;
+      document.getElementById('editCusto').value = a.custo ?? 0;
+      document.getElementById('editCotacao').value = a.cotacao ?? 0;
+      document.getElementById('editCustoUsd').value = a.custoUsd ?? 0;
+      document.getElementById('editFxMedio').value = a.fxMedio ?? 1;
+      document.getElementById('editCotacaoUsd').value = a.cotacaoUsd ?? 0;
+      document.getElementById('editCnpj').value = a.cnpj || '00.000.000/0000-00';
+      document.getElementById('editCodigoIrpf').value = a.codigoIrpf || '03 / 01';
+      document.getElementById('editBrlCostBox').classList.toggle('hidden', isUsd);
+      document.getElementById('editBrlPriceBox').classList.toggle('hidden', isUsd);
+      document.getElementById('editUsdBox').classList.toggle('hidden', !isUsd);
+      const m = document.getElementById('editAtivoModal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeEditAtivoModal() { const m = document.getElementById('editAtivoModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function submitEditAtivo(e) {
+      e.preventDefault();
+      const idx = parseInt(document.getElementById('editAtivoIdx').value, 10);
+      const a = state.ativos[idx];
+      if (!a) return;
+      a.corretora = document.getElementById('editCorretora').value;
+      a.classe = document.getElementById('editClasse').value;
+      a.qtd = parseFloat(document.getElementById('editQtd').value) || 0;
+      a.custo = parseFloat(document.getElementById('editCusto').value) || 0;
+      a.cotacao = parseFloat(document.getElementById('editCotacao').value) || 0;
+      a.custoUsd = parseFloat(document.getElementById('editCustoUsd').value) || 0;
+      a.fxMedio = parseFloat(document.getElementById('editFxMedio').value) || 1;
+      a.cotacaoUsd = parseFloat(document.getElementById('editCotacaoUsd').value) || 0;
+      a.cnpj = document.getElementById('editCnpj').value.trim() || '00.000.000/0000-00';
+      a.codigoIrpf = document.getElementById('editCodigoIrpf').value.trim() || '03 / 01';
+      saveState(); closeEditAtivoModal(); renderAll(); showToast(`Atualizado: ${a.ticker}`);
+    }
+    async function deleteAtivo(idx) {
+      const a = state.ativos[idx];
+      if (!a) return;
+      if (!confirm(`Excluir ${a.ticker} (${a.corretora}) das posições abertas?`)) return;
+      state.ativos.splice(idx, 1);
+      saveState(); renderAll();
+      const user = await getSessionUser();
+      if (user) {
+        const { error } = await sb.from('portfolio_positions').delete()
+          .eq('user_id', user.id).eq('ticker', a.ticker).eq('corretora', a.corretora);
+        if (error) return showToast(`Removido local, erro na nuvem: ${error.message}`);
+      }
+      showToast(`Excluído: ${a.ticker} (${a.corretora})`);
+    }
+
     // Eventos Corporativos
     function openCorpEventModal() {
       const sel = document.getElementById('ceAtivoIdx');
@@ -544,13 +678,13 @@
     function chartColors() { const d = state.theme === 'dark'; return { text: d ? '#cbd5e1' : '#475569' }; }
 
     function computedAtivos() {
-      const rows = state.ativos.map(a => {
+      const rows = state.ativos.map((a, idx) => {
         const isUsd = a.moeda === 'USD', fx = isUsd ? (Number(a.fxMedio) || 1) : 1;
         const custoBrl = isUsd ? (Number(a.custoUsd) || 0) * fx : Number(a.custo || 0);
         const cotacaoBrl = isUsd ? (Number(a.cotacaoUsd) || 0) * fx : Number(a.cotacao || 0);
         const mercado = a.qtd * cotacaoBrl;
         const pmFiscal = a.qtd > 0 ? custoBrl / a.qtd : 0;
-        return { ...a, isUsd, fx, custoBrl, cotacaoBrl, mercado, pmFiscal };
+        return { ...a, _idx: idx, isUsd, fx, custoBrl, cotacaoBrl, mercado, pmFiscal };
       });
       const totalMercado = rows.reduce((s, r) => s + r.mercado, 0) || 1;
       rows.forEach(r => r.pctCarteira = (r.mercado / totalMercado) * 100);
@@ -593,10 +727,11 @@
             <h3 class="text-sm font-bold">${cls} (${items.length})</h3>
             <span class="text-xs font-bold">${fmtBRL(items.reduce((s, r) => s + r.mercado, 0))}</span>
           </div>
-          <div class="overflow-x-auto"><table class="w-full text-sm border-collapse min-w-[780px]">
+          <div class="overflow-x-auto"><table class="w-full text-sm border-collapse min-w-[860px]">
             <thead><tr class="text-[11px] uppercase text-slate-500 border-b border-slate-100 dark:border-slate-800">
               <th class="py-2.5 px-4 text-left">Ativo</th><th class="py-2.5 px-3 text-left">Corretora</th><th class="py-2.5 px-3 text-right">Qtd</th>
-              <th class="py-2.5 px-3 text-right">PM Fiscal</th><th class="py-2.5 px-3 text-right">Cotação</th><th class="py-2.5 px-3 text-right">Mercado BRL</th><th class="py-2.5 px-4 text-right">% Cart.</th>
+              <th class="py-2.5 px-3 text-right">PM Fiscal</th><th class="py-2.5 px-3 text-right">Cotação</th><th class="py-2.5 px-3 text-right">Mercado BRL</th>
+              <th class="py-2.5 px-3 text-right">% Cart.</th><th class="py-2.5 px-4 text-right">Ações</th>
             </tr></thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">${items.map(r => `<tr>
               <td class="py-3 px-4 font-bold">${r.ticker}</td>
@@ -605,7 +740,11 @@
               <td class="py-3 px-3 text-right">${fmtBRL(r.pmFiscal)}</td>
               <td class="py-3 px-3 text-right">${r.isUsd ? `${fmtUSD(r.cotacaoUsd)} (FX ${r.fx})` : fmtBRL(r.cotacao)}</td>
               <td class="py-3 px-3 text-right font-semibold">${fmtBRL(r.mercado)}</td>
-              <td class="py-3 px-4 text-right">${r.pctCarteira.toFixed(2)}%</td>
+              <td class="py-3 px-3 text-right">${r.pctCarteira.toFixed(2)}%</td>
+              <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                <button type="button" onclick="openEditAtivoModal(${r._idx})" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-semibold">Editar</button>
+                <button type="button" onclick="deleteAtivo(${r._idx})" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 text-[11px] font-semibold">Excluir</button>
+              </td>
             </tr>`).join('')}</tbody>
           </table></div>
         </div>`;
@@ -688,6 +827,10 @@
           <td class="py-2.5 px-2 text-right">${isUsd
             ? `<input type="number" step="0.01" value="${a.cotacaoUsd}" onchange="updateAtivo(${idx},'cotacaoUsd',parseFloat(this.value)||0)" class="w-24 text-right px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-transparent text-xs font-semibold" />`
             : `<input type="number" step="0.01" value="${a.cotacao}" onchange="updateAtivo(${idx},'cotacao',parseFloat(this.value)||0)" class="w-24 text-right px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-transparent text-xs font-semibold" />`}</td>
+          <td class="py-2.5 px-2 text-right whitespace-nowrap space-x-1">
+            <button type="button" onclick="openEditAtivoModal(${idx})" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-semibold">Editar</button>
+            <button type="button" onclick="deleteAtivo(${idx})" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 text-[11px] font-semibold">Excluir</button>
+          </td>
         </tr>`;
       }).join('');
     }
