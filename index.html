@@ -89,7 +89,7 @@
         </div>
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
           <h2 class="text-sm font-bold mb-1">Proventos por Ano de Origem (2020–2026)</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Total: <span id="resumoProvTotal" class="font-semibold text-emerald-600 dark:text-emerald-400">R$ 53.010,26</span></p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Total: <span id="resumoProvTotal" class="font-semibold text-emerald-600 dark:text-emerald-400">R$ 0,00</span></p>
           <div class="relative h-64 w-full"><canvas id="chartProventosAno"></canvas></div>
         </div>
       </div>
@@ -106,12 +106,13 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <div>
             <h2 class="text-base font-bold">Lançamento</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Central de cadastros: <strong>+ Ativo</strong>, <strong>+ Provento</strong> e <strong>+ Evento</strong> (bonificação, desdobramento, agrupamento e baixa).</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Central de cadastros: <strong>+ Ativo</strong>, <strong>+ Provento</strong>, <strong>+ Evento</strong> e <strong>Importar CSV</strong>.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="setLancSubtab('ativo')" id="btnSub-ativo" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">+ Ativo</button>
             <button type="button" onclick="setLancSubtab('provento')" id="btnSub-provento" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">+ Provento</button>
             <button type="button" onclick="setLancSubtab('evento')" id="btnSub-evento" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">+ Evento</button>
+            <button type="button" onclick="setLancSubtab('csv')" id="btnSub-csv" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Importar CSV</button>
           </div>
         </div>
 
@@ -276,6 +277,35 @@
             </div>
           </form>
         </div>
+
+        <div id="lanc-csv" class="lanc-panel hidden space-y-4 text-xs">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
+              <div>
+                <h3 class="text-sm font-bold">Importar Ativos (CSV)</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Aceita separador <code>,</code> ou <code>;</code>. Se o par <strong>ticker + corretora</strong> já existir, atualiza a posição; senão, adiciona.</p>
+              </div>
+              <input id="csvAtivosFile" type="file" accept=".csv,text/csv" class="block w-full text-xs file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-indigo-600 file:text-white file:font-semibold hover:file:bg-indigo-700" />
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="importAtivosCSV()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Importar Ativos</button>
+                <button type="button" onclick="downloadTemplateCSV('ativos')" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">Baixar modelo</button>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
+              <div>
+                <h3 class="text-sm font-bold">Importar Proventos (CSV)</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Colunas: <code>ano;tipo;valor;ticker</code> (tipo: <code>div</code>, <code>jcp</code> ou <code>fii</code>). Soma aos totais anuais existentes.</p>
+              </div>
+              <input id="csvProventosFile" type="file" accept=".csv,text/csv" class="block w-full text-xs file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-amber-600 file:text-white file:font-semibold hover:file:bg-amber-700" />
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="importProventosCSV()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold">Importar Proventos</button>
+                <button type="button" onclick="downloadTemplateCSV('proventos')" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">Baixar modelo</button>
+              </div>
+            </div>
+          </div>
+          <p id="csvStatus" class="text-[11px] text-slate-600 dark:text-slate-300"></p>
+        </div>
       </div>
 
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
@@ -287,8 +317,12 @@
     <section id="tab-proventos" class="tab-panel hidden fade-in space-y-5">
       <div id="proventosKpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-base font-bold">Proventos Anuais</h2>
+          <button type="button" onclick="clearAllProventos()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 text-xs font-semibold">Zerar Todos</button>
+        </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-sm border-collapse min-w-[540px]">
+          <table class="w-full text-sm border-collapse min-w-[620px]">
             <thead>
               <tr class="border-b border-slate-200 dark:border-slate-800 text-left text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <th class="py-3 px-3">Ano</th>
@@ -296,6 +330,7 @@
                 <th class="py-3 px-3 text-right">JCP</th>
                 <th class="py-3 px-3 text-right">Rendimentos FII</th>
                 <th class="py-3 px-3 text-right">Total do Ano</th>
+                <th class="py-3 px-3 text-right">Ações</th>
               </tr>
             </thead>
             <tbody id="tbodyProventos" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
@@ -492,7 +527,7 @@
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Fo45RlfKPTZOnZYQ8ZkETQ_d3JU0I9b';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_4';
+    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_5';
     const TABS = [
       { id: 'resumo',        label: 'Resumo',              short: 'Resumo',     icon: '📊' },
       { id: 'lancamento',    label: 'Lançamento',          short: 'Lançar',     icon: '➕' },
@@ -610,58 +645,63 @@
     async function pushToSupabase() {
       const user = await getSessionUser();
       if (!user) return showToast('Faça login em Conta antes de salvar.');
-      const posPayload = state.ativos.map(a => ({
-        user_id: user.id, ticker: a.ticker, nome: a.nome, classe: a.classe, corretora: a.corretora,
-        moeda: a.moeda || 'BRL', qtd: a.qtd || 0, custo_brl: a.custo || 0, custo_usd: a.custoUsd || 0,
-        fx_medio: a.fxMedio || 1, cotacao_brl: a.cotacao || 0, cotacao_usd: a.cotacaoUsd || 0,
-        prov_acum_brl: a.prov || 0, cnpj: a.cnpj || '00.000.000/0000-00', codigo_irpf: a.codigoIrpf || '03 / 01',
-        base_2025_brl: a.base2025Brl ?? null
-      }));
-      const { error: e1 } = await sb.from('portfolio_positions').upsert(posPayload, { onConflict: 'user_id,ticker,corretora' });
-      if (e1) return showToast(`Erro em posições: ${e1.message}`);
-      const divPayload = Object.entries(state.proventosAnuais || {}).map(([year, p]) => ({
-        user_id: user.id, year: Number(year), div_brl: p.div || 0, jcp_brl: p.jcp || 0, fii_brl: p.fii || 0
-      }));
-      const { error: e2 } = await sb.from('dividends_yearly').upsert(divPayload, { onConflict: 'user_id,year' });
-      if (e2) return showToast(`Erro em proventos: ${e2.message}`);
-      const expPayload = Object.entries(state.gastosAnuais || {}).map(([year, amount]) => ({
-        user_id: user.id, year: Number(year), amount_brl: Number(amount) || 0
-      }));
-      const { error: e3 } = await sb.from('expenses_yearly').upsert(expPayload, { onConflict: 'user_id,year' });
-      if (e3) return showToast(`Erro em gastos: ${e3.message}`);
+      if (state.ativos.length) {
+        const posPayload = state.ativos.map(a => ({
+          user_id: user.id, ticker: a.ticker, nome: a.nome, classe: a.classe, corretora: a.corretora,
+          moeda: a.moeda || 'BRL', qtd: a.qtd || 0, custo_brl: a.custo || 0, custo_usd: a.custoUsd || 0,
+          fx_medio: a.fxMedio || 1, cotacao_brl: a.cotacao || 0, cotacao_usd: a.cotacaoUsd || 0,
+          prov_acum_brl: a.prov || 0, cnpj: a.cnpj || '00.000.000/0000-00', codigo_irpf: a.codigoIrpf || '03 / 01',
+          base_2025_brl: a.base2025Brl ?? null
+        }));
+        const { error: e1 } = await sb.from('portfolio_positions').upsert(posPayload, { onConflict: 'user_id,ticker,corretora' });
+        if (e1) return showToast(`Erro em posições: ${e1.message}`);
+      }
+      const divEntries = Object.entries(state.proventosAnuais || {});
+      if (divEntries.length) {
+        const divPayload = divEntries.map(([year, p]) => ({
+          user_id: user.id, year: Number(year), div_brl: p.div || 0, jcp_brl: p.jcp || 0, fii_brl: p.fii || 0
+        }));
+        const { error: e2 } = await sb.from('dividends_yearly').upsert(divPayload, { onConflict: 'user_id,year' });
+        if (e2) return showToast(`Erro em proventos: ${e2.message}`);
+      }
+      const expEntries = Object.entries(state.gastosAnuais || {});
+      if (expEntries.length) {
+        const expPayload = expEntries.map(([year, amount]) => ({
+          user_id: user.id, year: Number(year), amount_brl: Number(amount) || 0
+        }));
+        const { error: e3 } = await sb.from('expenses_yearly').upsert(expPayload, { onConflict: 'user_id,year' });
+        if (e3) return showToast(`Erro em gastos: ${e3.message}`);
+      }
       showToast('Carteira salva no Supabase!');
     }
     async function pullFromSupabase() {
       const user = await getSessionUser();
       if (!user) return showToast('Faça login em Conta primeiro.');
-      const [{ data: pos }, { data: divs }, { data: exps }] = await Promise.all([
+      const [{ data: pos, error: e1 }, { data: divs, error: e2 }, { data: exps, error: e3 }] = await Promise.all([
         sb.from('portfolio_positions').select('*').eq('user_id', user.id),
         sb.from('dividends_yearly').select('*').eq('user_id', user.id),
         sb.from('expenses_yearly').select('*').eq('user_id', user.id)
       ]);
-      if (pos && pos.length) {
-        state.ativos = pos.map(p => ({
-          ticker: p.ticker, nome: p.nome, classe: p.classe, corretora: p.corretora, moeda: p.moeda,
-          qtd: Number(p.qtd), custo: Number(p.custo_brl), custoUsd: Number(p.custo_usd), fxMedio: Number(p.fx_medio),
-          cotacao: Number(p.cotacao_brl), cotacaoUsd: Number(p.cotacao_usd), prov: Number(p.prov_acum_brl),
-          cnpj: p.cnpj, codigoIrpf: p.codigo_irpf, base2025Brl: p.base_2025_brl != null ? Number(p.base_2025_brl) : undefined
-        }));
-      }
-      if (divs && divs.length) {
-        state.proventosAnuais = {};
-        divs.forEach(d => { state.proventosAnuais[d.year] = { div: Number(d.div_brl), jcp: Number(d.jcp_brl), fii: Number(d.fii_brl) }; });
-      }
+      if (e1 || e2 || e3) return showToast(`Erro ao baixar: ${(e1 || e2 || e3).message}`);
+      state.ativos = (pos || []).map(p => ({
+        ticker: p.ticker, nome: p.nome, classe: p.classe, corretora: p.corretora, moeda: p.moeda,
+        qtd: Number(p.qtd), custo: Number(p.custo_brl), custoUsd: Number(p.custo_usd), fxMedio: Number(p.fx_medio),
+        cotacao: Number(p.cotacao_brl), cotacaoUsd: Number(p.cotacao_usd), prov: Number(p.prov_acum_brl),
+        cnpj: p.cnpj, codigoIrpf: p.codigo_irpf, base2025Brl: p.base_2025_brl != null ? Number(p.base_2025_brl) : undefined
+      }));
+      state.proventosAnuais = {};
+      (divs || []).forEach(d => { state.proventosAnuais[d.year] = { div: Number(d.div_brl), jcp: Number(d.jcp_brl), fii: Number(d.fii_brl) }; });
       if (exps && exps.length) {
         state.gastosAnuais = {};
         exps.forEach(x => { state.gastosAnuais[x.year] = Number(x.amount_brl); });
       }
-      saveState(); renderAll(); showToast('Dados baixados do Supabase!');
+      saveState(); renderAll(); showToast(`Sincronizado! ${state.ativos.length} ativos na nuvem.`);
     }
 
     // Subabas de Lançamento
     function setLancSubtab(sub) {
       activeLancSubtab = sub;
-      ['ativo', 'provento', 'evento'].forEach(k => {
+      ['ativo', 'provento', 'evento', 'csv'].forEach(k => {
         document.getElementById(`lanc-${k}`).classList.toggle('hidden', k !== sub);
         const btn = document.getElementById(`btnSub-${k}`);
         btn.className = k === sub
@@ -696,6 +736,102 @@
       ).join('');
     }
 
+    // CSV Helpers
+    function parseNumCSV(str) {
+      if (str == null) return 0;
+      let s = String(str).trim().replace(/[R$\s]/g, '');
+      if (!s) return 0;
+      if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.');
+      else if (s.includes(',')) s = s.replace(',', '.');
+      const n = parseFloat(s);
+      return Number.isFinite(n) ? n : 0;
+    }
+    function parseCSVLines(text) {
+      const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) return [];
+      const sep = lines[0].includes(';') ? ';' : ',';
+      const headers = lines[0].split(sep).map(h => h.trim().toLowerCase());
+      return lines.slice(1).map(line => {
+        const cols = line.split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
+        const obj = {};
+        headers.forEach((h, i) => { obj[h] = cols[i] ?? ''; });
+        return obj;
+      });
+    }
+    function downloadTemplateCSV(kind) {
+      const content = kind === 'ativos'
+        ? 'ticker;nome;classe;corretora;moeda;qtd;custo;cotacao;custoUsd;fxMedio;cotacaoUsd;cnpj;codigoIrpf\nWEGE3;WEG S.A.;Ação;Nubank;BRL;100;3800,00;42,50;0;1;0;84.429.695/0001-11;03 / 01\nSCHD;Schwab US Dividend ETF;ETF;Avenue;USD;10;0;0;280,00;5,65;28,50;00.000.000/0000-00;07 / 99'
+        : 'ano;tipo;valor;ticker\n2026;div;150,50;BBAS3\n2026;jcp;80,25;BBSE3\n2026;fii;45,00;MXRF11';
+      const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = kind === 'ativos' ? 'modelo_ativos.csv' : 'modelo_proventos.csv';
+      a.click();
+    }
+    async function importAtivosCSV() {
+      const file = document.getElementById('csvAtivosFile').files[0];
+      if (!file) return showToast('Selecione um arquivo CSV de ativos.');
+      const text = await file.text();
+      const rows = parseCSVLines(text);
+      if (!rows.length) return showToast('CSV vazio ou sem linhas de dados.');
+      let added = 0, updated = 0;
+      rows.forEach(r => {
+        const ticker = (r.ticker || '').toUpperCase();
+        const corretora = r.corretora || 'Nubank';
+        if (!ticker) return;
+        const moeda = (r.moeda || 'BRL').toUpperCase() === 'USD' ? 'USD' : 'BRL';
+        const item = {
+          ticker,
+          nome: r.nome || ticker,
+          classe: r.classe || 'Ação',
+          corretora,
+          moeda,
+          qtd: parseNumCSV(r.qtd),
+          custo: moeda === 'BRL' ? parseNumCSV(r.custo) : 0,
+          cotacao: moeda === 'BRL' ? parseNumCSV(r.cotacao) : 0,
+          custoUsd: moeda === 'USD' ? parseNumCSV(r.custousd || r.custo_usd) : 0,
+          fxMedio: moeda === 'USD' ? (parseNumCSV(r.fxmedio || r.fx_medio) || 1) : 1,
+          cotacaoUsd: moeda === 'USD' ? parseNumCSV(r.cotacaousd || r.cotacao_usd) : 0,
+          prov: 0,
+          cnpj: r.cnpj || '00.000.000/0000-00',
+          codigoIrpf: r.codigoirpf || r.codigo_irpf || '03 / 01'
+        };
+        const idx = state.ativos.findIndex(a => a.ticker === ticker && a.corretora === corretora);
+        if (idx >= 0) { item.prov = state.ativos[idx].prov || 0; state.ativos[idx] = item; updated++; }
+        else { state.ativos.push(item); added++; }
+      });
+      saveState(); renderAll();
+      const msg = `Ativos CSV importados: ${added} novos, ${updated} atualizados.`;
+      document.getElementById('csvStatus').textContent = msg;
+      showToast(msg);
+    }
+    async function importProventosCSV() {
+      const file = document.getElementById('csvProventosFile').files[0];
+      if (!file) return showToast('Selecione um arquivo CSV de proventos.');
+      const text = await file.text();
+      const rows = parseCSVLines(text);
+      if (!rows.length) return showToast('CSV vazio ou sem linhas de dados.');
+      let count = 0;
+      rows.forEach(r => {
+        const ano = String(parseInt(r.ano, 10) || '');
+        const tipo = (r.tipo || 'div').toLowerCase();
+        const valor = parseNumCSV(r.valor);
+        if (!ano || valor <= 0 || !['div', 'jcp', 'fii'].includes(tipo)) return;
+        if (!state.proventosAnuais[ano]) state.proventosAnuais[ano] = { div: 0, jcp: 0, fii: 0 };
+        state.proventosAnuais[ano][tipo] = Number(((state.proventosAnuais[ano][tipo] || 0) + valor).toFixed(2));
+        if (r.ticker) {
+          const tk = r.ticker.toUpperCase();
+          const a = state.ativos.find(x => x.ticker === tk);
+          if (a) a.prov = Number(((a.prov || 0) + valor).toFixed(2));
+        }
+        count++;
+      });
+      saveState(); renderAll();
+      const msg = `Proventos CSV importados: ${count} lançamentos somados.`;
+      document.getElementById('csvStatus').textContent = msg;
+      showToast(msg);
+    }
+
     // Adicionar Ativo
     function toggleAddMoeda() {
       const isUsd = document.getElementById('addMoeda').value === 'USD';
@@ -724,7 +860,7 @@
       saveState(); e.target.reset(); toggleAddMoeda(); renderAll(); showToast('Ativo adicionado!');
     }
 
-    // Registrar Provento
+    // Registrar & Excluir Provento
     function submitProvento(e) {
       e.preventDefault();
       const ano = String(document.getElementById('provAno').value);
@@ -739,6 +875,29 @@
         if (a) a.prov = Number(((a.prov || 0) + valor).toFixed(2));
       }
       saveState(); document.getElementById('provValor').value = ''; renderAll(); showToast(`Provento de ${fmtBRL(valor)} salvo em ${ano}!`);
+    }
+    async function deleteProventoYear(year) {
+      if (!confirm(`Excluir todos os proventos do ano ${year}?`)) return;
+      delete state.proventosAnuais[year];
+      saveState(); renderAll();
+      const user = await getSessionUser();
+      if (user) {
+        const { error } = await sb.from('dividends_yearly').delete()
+          .eq('user_id', user.id).eq('year', Number(year));
+        if (error) return showToast(`Removido local, erro na nuvem: ${error.message}`);
+      }
+      showToast(`Proventos de ${year} excluídos.`);
+    }
+    async function clearAllProventos() {
+      if (!confirm('Zerar TODOS os proventos de todos os anos (local e na nuvem se logado)?')) return;
+      state.proventosAnuais = {};
+      saveState(); renderAll();
+      const user = await getSessionUser();
+      if (user) {
+        const { error } = await sb.from('dividends_yearly').delete().eq('user_id', user.id);
+        if (error) return showToast(`Zerado local, erro na nuvem: ${error.message}`);
+      }
+      showToast('Todos os proventos foram zerados.');
     }
 
     // Editar & Excluir Ativo
@@ -886,14 +1045,14 @@
       if (provLabel) provLabel.textContent = fmtBRL(totProvAll);
 
       document.getElementById('brokerPills').innerHTML = BROKERS.map(b => {
-        const subM = b === 'Todas' ? totalMercado : allPos.filter(r => r.corretora === b).reduce((s, r) => s + r.mercado, 0);
+        const subM = b === 'Todas' ? allPos.reduce((s, r) => s + r.mercado, 0) : allPos.filter(r => r.corretora === b).reduce((s, r) => s + r.mercado, 0);
         const active = b === activeBroker;
         return `<button onclick="setBroker('${b}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition whitespace-nowrap ${active?'bg-slate-900 text-white dark:bg-emerald-600 border-slate-900':'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'}">${b} · ${fmtBRL(subM)}</button>`;
       }).join('');
       document.getElementById('brokerGrid').innerHTML = ['Clear', 'Nubank', 'Avenue', 'Mercado Bitcoin'].map(b => {
         const sub = allPos.filter(r => r.corretora === b);
         const bm = sub.reduce((s, r) => s + r.mercado, 0), bc = sub.reduce((s, r) => s + r.custoBrl, 0);
-        const pct = totalMercado > 0 ? (bm / totalMercado) * 100 : 0, st = BROKER_STYLE[b];
+        const pct = allPos.length ? (bm / totalMercado) * 100 : 0, st = BROKER_STYLE[b];
         return `<button type="button" onclick="setBroker('${b}')" class="text-left p-4 rounded-2xl border-2 transition ${activeBroker===b?`${st.border} bg-slate-50 dark:bg-slate-800/80`:'border-slate-100 dark:border-slate-800'}">
           <div class="flex items-center justify-between mb-2"><span class="text-xs font-bold">${b}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${st.badge}">${pct.toFixed(1)}%</span></div>
           <p class="text-lg font-extrabold">${fmtBRL(bm)}</p>
@@ -957,15 +1116,24 @@
     }
 
     function renderProventos() {
-      const years = Object.keys(state.proventosAnuais);
+      const years = Object.keys(state.proventosAnuais).sort();
       let tDiv = 0, tJcp = 0, tFii = 0;
-      document.getElementById('tbodyProventos').innerHTML = years.map(y => {
-        const p = state.proventosAnuais[y], tot = p.div + p.jcp + p.fii;
-        tDiv += p.div; tJcp += p.jcp; tFii += p.fii;
-        return `<tr><td class="py-3 px-3 font-bold">${y}</td><td class="py-3 px-3 text-right">${fmtBRL(p.div)}</td><td class="py-3 px-3 text-right">${fmtBRL(p.jcp)}</td><td class="py-3 px-3 text-right">${fmtBRL(p.fii)}</td><td class="py-3 px-3 text-right font-bold text-emerald-600">${fmtBRL(tot)}</td></tr>`;
-      }).join('');
+      document.getElementById('tbodyProventos').innerHTML = years.length
+        ? years.map(y => {
+            const p = state.proventosAnuais[y], tot = (p.div||0) + (p.jcp||0) + (p.fii||0);
+            tDiv += p.div||0; tJcp += p.jcp||0; tFii += p.fii||0;
+            return `<tr>
+              <td class="py-3 px-3 font-bold">${y}</td>
+              <td class="py-3 px-3 text-right">${fmtBRL(p.div)}</td>
+              <td class="py-3 px-3 text-right">${fmtBRL(p.jcp)}</td>
+              <td class="py-3 px-3 text-right">${fmtBRL(p.fii)}</td>
+              <td class="py-3 px-3 text-right font-bold text-emerald-600">${fmtBRL(tot)}</td>
+              <td class="py-3 px-3 text-right"><button type="button" onclick="deleteProventoYear('${y}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 text-[11px] font-semibold">Excluir</button></td>
+            </tr>`;
+          }).join('')
+        : `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">Nenhum provento cadastrado.</td></tr>`;
       const totAll = tDiv + tJcp + tFii;
-      document.getElementById('tfootProventos').innerHTML = `<tr><td class="py-3 px-3">TOTAL</td><td class="py-3 px-3 text-right">${fmtBRL(tDiv)}</td><td class="py-3 px-3 text-right">${fmtBRL(tJcp)}</td><td class="py-3 px-3 text-right">${fmtBRL(tFii)}</td><td class="py-3 px-3 text-right text-emerald-600">${fmtBRL(totAll)}</td></tr>`;
+      document.getElementById('tfootProventos').innerHTML = `<tr><td class="py-3 px-3">TOTAL</td><td class="py-3 px-3 text-right">${fmtBRL(tDiv)}</td><td class="py-3 px-3 text-right">${fmtBRL(tJcp)}</td><td class="py-3 px-3 text-right">${fmtBRL(tFii)}</td><td class="py-3 px-3 text-right text-emerald-600">${fmtBRL(totAll)}</td><td></td></tr>`;
       document.getElementById('proventosKpis').innerHTML = [['Dividendos',tDiv],['JCP',tJcp],['FIIs',tFii],['Total',totAll]].map(([l,v]) => `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4"><p class="text-xs text-slate-500">${l}</p><p class="text-xl font-extrabold mt-1">${fmtBRL(v)}</p></div>`).join('');
     }
 
@@ -973,7 +1141,7 @@
       const sel = document.getElementById('indAnoSelect'), allYears = Object.keys(state.gastosAnuais);
       if (!sel.options.length) sel.innerHTML = allYears.map(y => `<option value="${y}" ${y==='2026'?'selected':''}>${y}</option>`).join('');
       const ano = sel.value || '2026', gastos = state.gastosAnuais[ano] || 0, pObj = state.proventosAnuais[ano];
-      const prov = pObj ? (pObj.div + pObj.jcp + pObj.fii) : 0;
+      const prov = pObj ? ((pObj.div||0) + (pObj.jcp||0) + (pObj.fii||0)) : 0;
       document.getElementById('indKpiGastos').textContent = fmtBRL(gastos);
       document.getElementById('indKpiProventos').textContent = fmtBRL(prov);
       document.getElementById('indKpiCobertura').textContent = `${(gastos ? (prov/gastos)*100 : 0).toFixed(2)}%`;
@@ -982,7 +1150,7 @@
       charts.independencia = new Chart(document.getElementById('chartIndependencia'), {
         type: 'line',
         data: { labels: allYears, datasets: [
-          { label: 'RENDA PASSIVA', data: allYears.map(y => state.proventosAnuais[y] ? state.proventosAnuais[y].div + state.proventosAnuais[y].jcp + state.proventosAnuais[y].fii : null), borderColor: '#2563eb', tension: 0.2 },
+          { label: 'RENDA PASSIVA', data: allYears.map(y => state.proventosAnuais[y] ? (state.proventosAnuais[y].div||0) + (state.proventosAnuais[y].jcp||0) + (state.proventosAnuais[y].fii||0) : null), borderColor: '#2563eb', tension: 0.2 },
           { label: 'GASTOS ANUAIS', data: allYears.map(y => state.gastosAnuais[y]), borderColor: '#dc2626', borderDash: [7,5], tension: 0.2 }
         ]},
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: cc.text } } } }
