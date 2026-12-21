@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -106,13 +107,13 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <div>
             <h2 class="text-base font-bold">Lançamento</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Central de cadastros: <strong>+ Ativo</strong>, <strong>+ Provento</strong>, <strong>+ Evento</strong> e <strong>Importar CSV</strong>.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Central de cadastros: <strong>+ Ativo</strong>, <strong>+ Provento</strong>, <strong>+ Evento</strong> e <strong>Importar XLS/XLSX (B3)</strong>.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="setLancSubtab('ativo')" id="btnSub-ativo" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">+ Ativo</button>
             <button type="button" onclick="setLancSubtab('provento')" id="btnSub-provento" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">+ Provento</button>
             <button type="button" onclick="setLancSubtab('evento')" id="btnSub-evento" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">+ Evento</button>
-            <button type="button" onclick="setLancSubtab('csv')" id="btnSub-csv" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Importar CSV</button>
+            <button type="button" onclick="setLancSubtab('xls')" id="btnSub-xls" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Importar XLS / B3</button>
           </div>
         </div>
 
@@ -278,33 +279,33 @@
           </form>
         </div>
 
-        <div id="lanc-csv" class="lanc-panel hidden space-y-4 text-xs">
+        <div id="lanc-xls" class="lanc-panel hidden space-y-4 text-xs">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
               <div>
-                <h3 class="text-sm font-bold">Importar Ativos (CSV)</h3>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Aceita separador <code>,</code> ou <code>;</code>. Se o par <strong>ticker + corretora</strong> já existir, atualiza a posição; senão, adiciona.</p>
+                <h3 class="text-sm font-bold">Importar Ativos / Posição (XLS, XLSX ou CSV)</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Reconhece planilhas da <strong>B3</strong> (<code>Produto</code>, <code>Instituição</code>, <code>Quantidade</code>, <code>Preço Médio</code>/<code>Valor Atualizado</code>) e modelos próprios.</p>
               </div>
-              <input id="csvAtivosFile" type="file" accept=".csv,text/csv" class="block w-full text-xs file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-indigo-600 file:text-white file:font-semibold hover:file:bg-indigo-700" />
+              <input id="xlsAtivosFile" type="file" accept=".xls,.xlsx,.csv" class="block w-full text-xs file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-indigo-600 file:text-white file:font-semibold hover:file:bg-indigo-700" />
               <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="importAtivosCSV()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Importar Ativos</button>
-                <button type="button" onclick="downloadTemplateCSV('ativos')" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">Baixar modelo</button>
+                <button type="button" onclick="importAtivosSpreadsheet()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Importar Ativos</button>
+                <button type="button" onclick="downloadTemplateXLS('ativos')" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">Baixar modelo .xlsx</button>
               </div>
             </div>
 
             <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
               <div>
-                <h3 class="text-sm font-bold">Importar Proventos (CSV)</h3>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Colunas: <code>ano;tipo;valor;ticker</code> (tipo: <code>div</code>, <code>jcp</code> ou <code>fii</code>). Soma aos totais anuais existentes.</p>
+                <h3 class="text-sm font-bold">Importar Proventos / Movimentação (XLS, XLSX ou CSV)</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Reconhece <strong>Movimentação da B3</strong> (<code>Pagamento</code>, <code>Tipo de Evento</code>, <code>Produto</code>, <code>Valor da Operação</code>) e soma em <code>div</code>, <code>jcp</code> ou <code>fii</code>.</p>
               </div>
-              <input id="csvProventosFile" type="file" accept=".csv,text/csv" class="block w-full text-xs file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-amber-600 file:text-white file:font-semibold hover:file:bg-amber-700" />
+              <input id="xlsProventosFile" type="file" accept=".xls,.xlsx,.csv" class="block w-full text-xs file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-amber-600 file:text-white file:font-semibold hover:file:bg-amber-700" />
               <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="importProventosCSV()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold">Importar Proventos</button>
-                <button type="button" onclick="downloadTemplateCSV('proventos')" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">Baixar modelo</button>
+                <button type="button" onclick="importProventosSpreadsheet()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold">Importar Proventos</button>
+                <button type="button" onclick="downloadTemplateXLS('proventos')" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">Baixar modelo .xlsx</button>
               </div>
             </div>
           </div>
-          <p id="csvStatus" class="text-[11px] text-slate-600 dark:text-slate-300"></p>
+          <p id="xlsStatus" class="text-[11px] text-slate-600 dark:text-slate-300"></p>
         </div>
       </div>
 
@@ -527,7 +528,7 @@
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Fo45RlfKPTZOnZYQ8ZkETQ_d3JU0I9b';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_5';
+    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_6';
     const TABS = [
       { id: 'resumo',        label: 'Resumo',              short: 'Resumo',     icon: '📊' },
       { id: 'lancamento',    label: 'Lançamento',          short: 'Lançar',     icon: '➕' },
@@ -606,7 +607,7 @@
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg; el.classList.remove('hidden');
-      clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 3200);
+      clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 3400);
     }
     function copyText(text, btn) {
       navigator.clipboard?.writeText(text);
@@ -701,7 +702,7 @@
     // Subabas de Lançamento
     function setLancSubtab(sub) {
       activeLancSubtab = sub;
-      ['ativo', 'provento', 'evento', 'csv'].forEach(k => {
+      ['ativo', 'provento', 'evento', 'xls'].forEach(k => {
         document.getElementById(`lanc-${k}`).classList.toggle('hidden', k !== sub);
         const btn = document.getElementById(`btnSub-${k}`);
         btn.className = k === sub
@@ -736,99 +737,154 @@
       ).join('');
     }
 
-    // CSV Helpers
-    function parseNumCSV(str) {
-      if (str == null) return 0;
-      let s = String(str).trim().replace(/[R$\s]/g, '');
-      if (!s) return 0;
+    // XLS / XLSX / B3 Helpers
+    function parseNumVal(val) {
+      if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+      if (val == null) return 0;
+      let s = String(val).trim().replace(/[R$\s]/g, '');
+      if (!s || s === '-') return 0;
       if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.');
       else if (s.includes(',')) s = s.replace(',', '.');
       const n = parseFloat(s);
       return Number.isFinite(n) ? n : 0;
     }
-    function parseCSVLines(text) {
-      const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      if (lines.length < 2) return [];
-      const sep = lines[0].includes(';') ? ';' : ',';
-      const headers = lines[0].split(sep).map(h => h.trim().toLowerCase());
-      return lines.slice(1).map(line => {
-        const cols = line.split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
-        const obj = {};
-        headers.forEach((h, i) => { obj[h] = cols[i] ?? ''; });
-        return obj;
+    function normalizeBroker(raw) {
+      const s = String(raw || '').toLowerCase();
+      if (s.includes('clear')) return 'Clear';
+      if (s.includes('avenue')) return 'Avenue';
+      if (s.includes('mercado bitcoin') || s.includes('mb')) return 'Mercado Bitcoin';
+      return 'Nubank';
+    }
+    function extractTickerB3(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      const first = s.split(/\s+-\s+|\s+\|/)[0].trim().toUpperCase();
+      return first;
+    }
+    function inferClasseB3(ticker, rawClasse) {
+      const c = String(rawClasse || '').toLowerCase();
+      if (c.includes('fii') || c.includes('imobili')) return 'FII';
+      if (c.includes('etf')) return 'ETF';
+      if (c.includes('tesouro') || c.includes('renda fixa')) return 'Renda Fixa';
+      if (c.includes('cripto') || c.includes('bitcoin')) return 'Cripto';
+      if (ticker.endsWith('11') && !['ALUP11','TAEE11','SANB11','KLBN11'].includes(ticker)) return 'FII';
+      if (ticker.toUpperCase().includes('TESOURO')) return 'Renda Fixa';
+      return 'Ação';
+    }
+    function parseYearFromDate(val) {
+      if (!val) return '';
+      if (typeof val === 'number' && val > 25000) {
+        const d = XLSX.SSF.parse_date_code(val);
+        return d && d.y ? String(d.y) : '';
+      }
+      const s = String(val).trim();
+      const m = s.match(/(\d{4})/);
+      return m ? m[1] : '';
+    }
+    async function readSpreadsheetRows(file) {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+      return rawRows.map(row => {
+        const norm = {};
+        Object.keys(row).forEach(k => {
+          const cleanKey = String(k).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+          norm[cleanKey] = row[k];
+        });
+        return norm;
       });
     }
-    function downloadTemplateCSV(kind) {
-      const content = kind === 'ativos'
-        ? 'ticker;nome;classe;corretora;moeda;qtd;custo;cotacao;custoUsd;fxMedio;cotacaoUsd;cnpj;codigoIrpf\nWEGE3;WEG S.A.;Ação;Nubank;BRL;100;3800,00;42,50;0;1;0;84.429.695/0001-11;03 / 01\nSCHD;Schwab US Dividend ETF;ETF;Avenue;USD;10;0;0;280,00;5,65;28,50;00.000.000/0000-00;07 / 99'
-        : 'ano;tipo;valor;ticker\n2026;div;150,50;BBAS3\n2026;jcp;80,25;BBSE3\n2026;fii;45,00;MXRF11';
-      const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = kind === 'ativos' ? 'modelo_ativos.csv' : 'modelo_proventos.csv';
-      a.click();
+    function downloadTemplateXLS(kind) {
+      const wb = XLSX.utils.book_new();
+      const data = kind === 'ativos'
+        ? [{ Produto: 'WEGE3 - WEG S.A.', Instituicao: 'Nubank', Classe: 'Ação', Moeda: 'BRL', Quantidade: 100, Custo: 3800, Cotacao: 42.5, CNPJ: '84.429.695/0001-11', CodigoIRPF: '03 / 01' }]
+        : [{ Pagamento: '15/06/2026', 'Tipo de Evento': 'Dividendo', Produto: 'BBAS3 - BANCO DO BRASIL S.A.', 'Valor da Operação': 150.5 }];
+      const ws = XLSX.utils.json_to_sheet(data);
+      XLSX.utils.book_append_sheet(wb, ws, kind === 'ativos' ? 'Posicao' : 'Movimentacao');
+      XLSX.writeFile(wb, kind === 'ativos' ? 'modelo_ativos_b3.xlsx' : 'modelo_proventos_b3.xlsx');
     }
-    async function importAtivosCSV() {
-      const file = document.getElementById('csvAtivosFile').files[0];
-      if (!file) return showToast('Selecione um arquivo CSV de ativos.');
-      const text = await file.text();
-      const rows = parseCSVLines(text);
-      if (!rows.length) return showToast('CSV vazio ou sem linhas de dados.');
+    async function importAtivosSpreadsheet() {
+      const file = document.getElementById('xlsAtivosFile').files[0];
+      if (!file) return showToast('Selecione um arquivo XLS, XLSX ou CSV de ativos.');
+      const rows = await readSpreadsheetRows(file);
+      if (!rows.length) return showToast('Planilha vazia ou sem linhas.');
       let added = 0, updated = 0;
       rows.forEach(r => {
-        const ticker = (r.ticker || '').toUpperCase();
-        const corretora = r.corretora || 'Nubank';
+        const rawProd = r.produto || r.ticker || r.ativo || r.codigo || '';
+        const ticker = extractTickerB3(rawProd);
         if (!ticker) return;
-        const moeda = (r.moeda || 'BRL').toUpperCase() === 'USD' ? 'USD' : 'BRL';
+        const corretora = normalizeBroker(r.instituicao || r.corretora || r.custodia || 'Nubank');
+        const moeda = String(r.moeda || (corretora === 'Avenue' ? 'USD' : 'BRL')).toUpperCase() === 'USD' ? 'USD' : 'BRL';
+        const classe = inferClasseB3(ticker, r.classe || r.segmento || r.tipo || '');
+        const qtd = parseNumVal(r.quantidade ?? r.qtd ?? r.saldo);
+        const custoB3 = parseNumVal(r.custo ?? r.custo_brl ?? r['preco medio'] ?? r['valor aplicado'] ?? r['valor atualizado']);
+        const cotacaoB3 = parseNumVal(r.cotacao ?? r.cotacao_brl ?? r['preco de fechamento'] ?? r['fechamento'] ?? (qtd ? custoB3 / qtd : 0));
         const item = {
           ticker,
-          nome: r.nome || ticker,
-          classe: r.classe || 'Ação',
+          nome: String(r.nome || rawProd || ticker).trim(),
+          classe,
           corretora,
           moeda,
-          qtd: parseNumCSV(r.qtd),
-          custo: moeda === 'BRL' ? parseNumCSV(r.custo) : 0,
-          cotacao: moeda === 'BRL' ? parseNumCSV(r.cotacao) : 0,
-          custoUsd: moeda === 'USD' ? parseNumCSV(r.custousd || r.custo_usd) : 0,
-          fxMedio: moeda === 'USD' ? (parseNumCSV(r.fxmedio || r.fx_medio) || 1) : 1,
-          cotacaoUsd: moeda === 'USD' ? parseNumCSV(r.cotacaousd || r.cotacao_usd) : 0,
+          qtd,
+          custo: moeda === 'BRL' ? custoB3 : 0,
+          cotacao: moeda === 'BRL' ? cotacaoB3 : 0,
+          custoUsd: moeda === 'USD' ? parseNumVal(r.custousd ?? r.custo_usd ?? r.custo) : 0,
+          fxMedio: moeda === 'USD' ? (parseNumVal(r.fxmedio ?? r.fx_medio ?? r.cambio) || 5.6776) : 1,
+          cotacaoUsd: moeda === 'USD' ? parseNumVal(r.cotacaousd ?? r.cotacao_usd ?? r.cotacao) : 0,
           prov: 0,
-          cnpj: r.cnpj || '00.000.000/0000-00',
-          codigoIrpf: r.codigoirpf || r.codigo_irpf || '03 / 01'
+          cnpj: String(r.cnpj || '00.000.000/0000-00').trim(),
+          codigoIrpf: String(r.codigoirpf || r.codigo_irpf || (classe === 'FII' ? '07 / 03' : classe === 'Renda Fixa' ? '04 / 02' : '03 / 01')).trim()
         };
         const idx = state.ativos.findIndex(a => a.ticker === ticker && a.corretora === corretora);
         if (idx >= 0) { item.prov = state.ativos[idx].prov || 0; state.ativos[idx] = item; updated++; }
         else { state.ativos.push(item); added++; }
       });
       saveState(); renderAll();
-      const msg = `Ativos CSV importados: ${added} novos, ${updated} atualizados.`;
-      document.getElementById('csvStatus').textContent = msg;
+      const msg = `Planilha de ativos importada: ${added} novos, ${updated} atualizados.`;
+      document.getElementById('xlsStatus').textContent = msg;
       showToast(msg);
     }
-    async function importProventosCSV() {
-      const file = document.getElementById('csvProventosFile').files[0];
-      if (!file) return showToast('Selecione um arquivo CSV de proventos.');
-      const text = await file.text();
-      const rows = parseCSVLines(text);
-      if (!rows.length) return showToast('CSV vazio ou sem linhas de dados.');
-      let count = 0;
+    async function importProventosSpreadsheet() {
+      const file = document.getElementById('xlsProventosFile').files[0];
+      if (!file) return showToast('Selecione um arquivo XLS, XLSX ou CSV de proventos/movimentação.');
+      const rows = await readSpreadsheetRows(file);
+      if (!rows.length) return showToast('Planilha vazia ou sem linhas.');
+      let provCount = 0, evtCount = 0;
       rows.forEach(r => {
-        const ano = String(parseInt(r.ano, 10) || '');
-        const tipo = (r.tipo || 'div').toLowerCase();
-        const valor = parseNumCSV(r.valor);
-        if (!ano || valor <= 0 || !['div', 'jcp', 'fii'].includes(tipo)) return;
+        const tipoEv = String(r['tipo de evento'] || r.tipo || r.evento || '').toLowerCase();
+        const ano = String(r.ano || parseYearFromDate(r.pagamento || r['data de pagamento'] || r.data || '') || '');
+        const valor = parseNumVal(r['valor da operacao'] ?? r.valor ?? r.valor_liquido ?? r.total);
+        const ticker = extractTickerB3(r.produto || r.ticker || '');
+        const corretora = normalizeBroker(r.instituicao || r.corretora || 'Nubank');
+
+        if (tipoEv.includes('bonif')) {
+          const bQty = parseNumVal(r.quantidade ?? r.qtd);
+          const a = state.ativos.find(x => x.ticker === ticker && x.corretora === corretora) || state.ativos.find(x => x.ticker === ticker);
+          if (a && bQty > 0) {
+            a.qtd = Number((a.qtd + bQty).toFixed(6));
+            state.eventosCorporativos.push({ type: 'BONUS', date: ano ? `${ano}-12-31` : new Date().toISOString().slice(0,10), ticker: a.ticker, corretora: a.corretora, qtd: bQty, custo: valor, note: 'Importado B3' });
+            evtCount++;
+          }
+          return;
+        }
+        if (!ano || valor <= 0) return;
+        let bucket = null;
+        if (tipoEv.includes('jcp') || tipoEv.includes('juros')) bucket = 'jcp';
+        else if (tipoEv.includes('rend') || tipoEv.includes('fii')) bucket = 'fii';
+        else if (tipoEv.includes('div')) bucket = 'div';
+        if (!bucket) return;
         if (!state.proventosAnuais[ano]) state.proventosAnuais[ano] = { div: 0, jcp: 0, fii: 0 };
-        state.proventosAnuais[ano][tipo] = Number(((state.proventosAnuais[ano][tipo] || 0) + valor).toFixed(2));
-        if (r.ticker) {
-          const tk = r.ticker.toUpperCase();
-          const a = state.ativos.find(x => x.ticker === tk);
+        state.proventosAnuais[ano][bucket] = Number(((state.proventosAnuais[ano][bucket] || 0) + valor).toFixed(2));
+        if (ticker) {
+          const a = state.ativos.find(x => x.ticker === ticker);
           if (a) a.prov = Number(((a.prov || 0) + valor).toFixed(2));
         }
-        count++;
+        provCount++;
       });
       saveState(); renderAll();
-      const msg = `Proventos CSV importados: ${count} lançamentos somados.`;
-      document.getElementById('csvStatus').textContent = msg;
+      const msg = `Planilha B3 importada: ${provCount} proventos somados, ${evtCount} bonificações aplicadas.`;
+      document.getElementById('xlsStatus').textContent = msg;
       showToast(msg);
     }
 
