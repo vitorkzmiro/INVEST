@@ -41,9 +41,6 @@
       <div class="flex items-center gap-1.5 shrink-0">
         <button onclick="openAuthModal()" class="px-2.5 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-semibold transition">Conta</button>
         <button onclick="pushToSupabase()" class="hidden sm:inline-flex items-center px-2.5 h-9 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition">Salvar Nuvem</button>
-        <button onclick="openAddAtivoModal()" class="px-2.5 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">+ Ativo</button>
-        <button onclick="openProventoModal()" class="px-2.5 h-9 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition">+ Provento</button>
-        <button onclick="openCorpEventModal()" class="px-2.5 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">+ Evento</button>
         <button onclick="toggleTheme()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 flex items-center justify-center text-sm transition" title="Alternar tema">
           <span id="themeIcon">🌙</span>
         </button>
@@ -104,15 +101,192 @@
       <div id="portfolioTables" class="space-y-4"></div>
     </section>
 
-    <section id="tab-proventos" class="tab-panel hidden fade-in space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div id="proventosKpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1"></div>
-      </div>
+    <section id="tab-lancamento" class="tab-panel hidden fade-in space-y-5">
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-base font-bold">Histórico de Proventos Anuais</h2>
-          <button onclick="openProventoModal()" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">+ Registrar Provento</button>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold">Lançamento</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Central de cadastros: <strong>+ Ativo</strong>, <strong>+ Provento</strong> e <strong>+ Evento</strong> (bonificação, desdobramento, agrupamento e baixa).</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="setLancSubtab('ativo')" id="btnSub-ativo" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">+ Ativo</button>
+            <button type="button" onclick="setLancSubtab('provento')" id="btnSub-provento" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">+ Provento</button>
+            <button type="button" onclick="setLancSubtab('evento')" id="btnSub-evento" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">+ Evento</button>
+          </div>
         </div>
+
+        <div id="lanc-ativo" class="lanc-panel space-y-3 text-xs">
+          <form onsubmit="submitAddAtivo(event)" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block font-semibold mb-1">Ticker</label>
+                <input id="addTicker" type="text" required placeholder="Ex.: BTC ou WEGE3" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 uppercase" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block font-semibold mb-1">Nome</label>
+                <input id="addNome" type="text" required placeholder="Ex.: Bitcoin ou WEG S.A." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block font-semibold mb-1">Classe</label>
+                <select id="addClasse" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
+                  <option value="Ação">Ação</option>
+                  <option value="FII">FII</option>
+                  <option value="Renda Fixa">Renda Fixa</option>
+                  <option value="ETF">ETF</option>
+                  <option value="Cripto">Cripto</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Corretora</label>
+                <select id="addCorretora" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
+                  <option value="Nubank">Nubank</option>
+                  <option value="Clear">Clear</option>
+                  <option value="Avenue">Avenue</option>
+                  <option value="Mercado Bitcoin">Mercado Bitcoin</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Moeda</label>
+                <select id="addMoeda" onchange="toggleAddMoeda()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
+                  <option value="BRL">BRL</option>
+                  <option value="USD">USD</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block font-semibold mb-1">Quantidade</label>
+                <input id="addQtd" type="number" step="0.00001" min="0" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+              </div>
+              <div id="addBrlFields" class="contents">
+                <div>
+                  <label class="block font-semibold mb-1">Custo Total (R$)</label>
+                  <input id="addCusto" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+                </div>
+                <div>
+                  <label class="block font-semibold mb-1">Cotação (R$)</label>
+                  <input id="addCotacao" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+                </div>
+              </div>
+              <div id="addUsdFields" class="hidden sm:col-span-2 grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block font-semibold mb-1">Custo USD</label>
+                  <input id="addCustoUsd" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+                </div>
+                <div>
+                  <label class="block font-semibold mb-1">FX Médio</label>
+                  <input id="addFxMedio" type="number" step="0.0001" min="0.0001" value="5.6776" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+                </div>
+                <div>
+                  <label class="block font-semibold mb-1">Cotação USD</label>
+                  <input id="addCotacaoUsd" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block font-semibold mb-1">CNPJ</label>
+                <input id="addCnpj" type="text" value="00.000.000/0000-00" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Código IRPF</label>
+                <input id="addCodigoIrpf" type="text" value="03 / 01" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+              </div>
+            </div>
+            <div class="flex justify-end pt-1">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Salvar Ativo</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="lanc-provento" class="lanc-panel hidden space-y-3 text-xs">
+          <form onsubmit="submitProvento(event)" class="space-y-3 max-w-xl">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-semibold mb-1">Ano</label>
+                <input id="provAno" type="number" min="2020" max="2035" value="2026" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Tipo</label>
+                <select id="provTipo" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
+                  <option value="div">Dividendo</option>
+                  <option value="jcp">JCP</option>
+                  <option value="fii">Rendimento FII</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Ativo (opcional, acumula em prov)</label>
+              <select id="provAtivoIdx" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Valor líquido recebido (R$)</label>
+              <input id="provValor" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+            </div>
+            <div class="flex justify-end pt-1">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold">Salvar Provento</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="lanc-evento" class="lanc-panel hidden space-y-3 text-xs">
+          <form onsubmit="submitCorpEvent(event)" class="space-y-3 max-w-xl">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-semibold mb-1">Tipo de evento</label>
+                <select id="ceType" onchange="toggleCorpEventFields()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
+                  <option value="BONUS">Bonificação (+ cotas)</option>
+                  <option value="SPLIT">Desdobramento (ex.: 1→2)</option>
+                  <option value="MERGE">Agrupamento (ex.: 10→1)</option>
+                  <option value="WRITE_OFF">Baixa / Incorporação</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Data</label>
+                <input id="ceDate" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+              </div>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Ativo / Corretora</label>
+              <select id="ceAtivoIdx" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold"></select>
+            </div>
+            <div id="ceBonusFields" class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-semibold mb-1">Qtd bonificada</label>
+                <input id="ceBonusQty" type="number" step="0.00001" min="0" placeholder="Ex.: 10" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Custo fiscal total (R$)</label>
+                <input id="ceBonusCost" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+              </div>
+            </div>
+            <div id="ceFactorField" class="hidden">
+              <label id="ceFactorLabel" class="block font-semibold mb-1">Fator</label>
+              <input id="ceFactor" type="number" step="0.0001" min="0.0001" placeholder="Ex.: 2" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Observação (opcional)</label>
+              <input id="ceNote" type="text" placeholder="Ex.: Bonificação 5%" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+            </div>
+            <div id="cePreview" class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-[11px] text-slate-600 dark:text-slate-300"></div>
+            <div class="flex justify-end pt-1">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Aplicar evento</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <h3 class="text-sm font-bold mb-2">Histórico de Eventos Corporativos Registrados</h3>
+        <div id="eventsHistory" class="text-xs text-slate-600 dark:text-slate-300 space-y-1.5"></div>
+      </div>
+    </section>
+
+    <section id="tab-proventos" class="tab-panel hidden fade-in space-y-5">
+      <div id="proventosKpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
         <div class="overflow-x-auto">
           <table class="w-full text-sm border-collapse min-w-[540px]">
             <thead>
@@ -173,12 +347,9 @@
 
     <section id="tab-ativos" class="tab-panel hidden fade-in space-y-5">
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div>
-            <h2 class="text-base font-bold">Ativos — Edição Inline, Modal e Exclusão</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Para ETFs em USD (Avenue), edite <strong>Custo USD</strong>, <strong>Câmbio Médio</strong> e <strong>Cotação USD</strong> separadamente.</p>
-          </div>
-          <button onclick="openAddAtivoModal()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">+ Adicionar Ativo</button>
+        <div class="mb-4">
+          <h2 class="text-base font-bold">Ativos — Edição Inline, Modal e Exclusão</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Para ETFs em USD (Avenue), edite <strong>Custo USD</strong>, <strong>Câmbio Médio</strong> e <strong>Cotação USD</strong> separadamente.</p>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm border-collapse min-w-[1040px]">
@@ -230,138 +401,6 @@
             <button type="button" onclick="logoutSupabase()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">Sair</button>
             <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold">Entrar</button>
           </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal Adicionar Ativo -->
-  <div id="addAtivoModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
-    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold">Adicionar Ativo</h3>
-        <button type="button" onclick="closeAddAtivoModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
-      </div>
-      <form onsubmit="submitAddAtivo(event)" class="space-y-3 text-xs">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block font-semibold mb-1">Ticker</label>
-            <input id="addTicker" type="text" required placeholder="Ex.: BTC ou WEGE3" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 uppercase" />
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block font-semibold mb-1">Nome</label>
-            <input id="addNome" type="text" required placeholder="Ex.: Bitcoin ou WEG S.A." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block font-semibold mb-1">Classe</label>
-            <select id="addClasse" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
-              <option value="Ação">Ação</option>
-              <option value="FII">FII</option>
-              <option value="Renda Fixa">Renda Fixa</option>
-              <option value="ETF">ETF</option>
-              <option value="Cripto">Cripto</option>
-            </select>
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">Corretora</label>
-            <select id="addCorretora" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
-              <option value="Nubank">Nubank</option>
-              <option value="Clear">Clear</option>
-              <option value="Avenue">Avenue</option>
-              <option value="Mercado Bitcoin">Mercado Bitcoin</option>
-            </select>
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">Moeda</label>
-            <select id="addMoeda" onchange="toggleAddMoeda()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
-              <option value="BRL">BRL</option>
-              <option value="USD">USD</option>
-            </select>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block font-semibold mb-1">Quantidade</label>
-            <input id="addQtd" type="number" step="0.00001" min="0" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
-          </div>
-          <div id="addBrlFields" class="contents">
-            <div>
-              <label class="block font-semibold mb-1">Custo Total (R$)</label>
-              <input id="addCusto" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
-            </div>
-            <div>
-              <label class="block font-semibold mb-1">Cotação (R$)</label>
-              <input id="addCotacao" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
-            </div>
-          </div>
-          <div id="addUsdFields" class="hidden col-span-2 grid grid-cols-3 gap-2">
-            <div>
-              <label class="block font-semibold mb-1">Custo USD</label>
-              <input id="addCustoUsd" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
-            </div>
-            <div>
-              <label class="block font-semibold mb-1">FX Médio</label>
-              <input id="addFxMedio" type="number" step="0.0001" min="0.0001" value="5.6776" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
-            </div>
-            <div>
-              <label class="block font-semibold mb-1">Cotação USD</label>
-              <input id="addCotacaoUsd" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
-            </div>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold mb-1">CNPJ</label>
-            <input id="addCnpj" type="text" value="00.000.000/0000-00" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">Código IRPF</label>
-            <input id="addCodigoIrpf" type="text" value="03 / 01" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
-          </div>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeAddAtivoModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Adicionar</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal Registrar Provento -->
-  <div id="proventoModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
-    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold">Registrar Provento Recebido</h3>
-        <button type="button" onclick="closeProventoModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
-      </div>
-      <form onsubmit="submitProvento(event)" class="space-y-3 text-xs">
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold mb-1">Ano</label>
-            <input id="provAno" type="number" min="2020" max="2035" value="2026" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">Tipo</label>
-            <select id="provTipo" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
-              <option value="div">Dividendo</option>
-              <option value="jcp">JCP</option>
-              <option value="fii">Rendimento FII</option>
-            </select>
-          </div>
-        </div>
-        <div>
-          <label class="block font-semibold mb-1">Ativo (opcional, acumula em prov)</label>
-          <select id="provAtivoIdx" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
-        </div>
-        <div>
-          <label class="block font-semibold mb-1">Valor líquido recebido (R$)</label>
-          <input id="provValor" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeProventoModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold">Salvar Provento</button>
         </div>
       </form>
     </div>
@@ -446,63 +485,6 @@
     </div>
   </div>
 
-  <!-- Modal Evento Corporativo -->
-  <div id="corpEventModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
-    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-bold">Evento Corporativo</h3>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">Bonificação, desdobramento, agrupamento ou baixa</p>
-        </div>
-        <button type="button" onclick="closeCorpEventModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
-      </div>
-      <form id="corpEventForm" onsubmit="submitCorpEvent(event)" class="space-y-3 text-xs">
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold mb-1">Tipo de evento</label>
-            <select id="ceType" onchange="toggleCorpEventFields()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold">
-              <option value="BONUS">Bonificação (+ cotas)</option>
-              <option value="SPLIT">Desdobramento (ex.: 1→2)</option>
-              <option value="MERGE">Agrupamento (ex.: 10→1)</option>
-              <option value="WRITE_OFF">Baixa / Incorporação</option>
-            </select>
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">Data</label>
-            <input id="ceDate" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
-          </div>
-        </div>
-        <div>
-          <label class="block font-semibold mb-1">Ativo / Corretora</label>
-          <select id="ceAtivoIdx" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold"></select>
-        </div>
-        <div id="ceBonusFields" class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold mb-1">Qtd bonificada</label>
-            <input id="ceBonusQty" type="number" step="0.00001" min="0" placeholder="Ex.: 10" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">Custo fiscal total (R$)</label>
-            <input id="ceBonusCost" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
-          </div>
-        </div>
-        <div id="ceFactorField" class="hidden">
-          <label id="ceFactorLabel" class="block font-semibold mb-1">Fator</label>
-          <input id="ceFactor" type="number" step="0.0001" min="0.0001" placeholder="Ex.: 2" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
-        </div>
-        <div>
-          <label class="block font-semibold mb-1">Observação (opcional)</label>
-          <input id="ceNote" type="text" placeholder="Ex.: Bonificação 5%" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
-        </div>
-        <div id="cePreview" class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-[11px] text-slate-600 dark:text-slate-300"></div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeCorpEventModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Aplicar evento</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <nav id="mobileBottomNav" class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 flex items-center justify-around px-1 py-1.5"></nav>
 
   <script>
@@ -510,13 +492,14 @@
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Fo45RlfKPTZOnZYQ8ZkETQ_d3JU0I9b';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_3';
+    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_4';
     const TABS = [
-      { id: 'resumo',        label: 'Resumo',              short: 'Resumo',    icon: '📊' },
-      { id: 'proventos',     label: 'Proventos',           short: 'Proventos', icon: '💰' },
-      { id: 'independencia', label: 'Gastos x Dividendos', short: 'Gastos',    icon: '📈' },
-      { id: 'irpf',          label: 'Espelho IRPF',        short: 'IRPF',      icon: '🧾' },
-      { id: 'ativos',        label: 'Ativos',              short: 'Ativos',    icon: '⚙️' }
+      { id: 'resumo',        label: 'Resumo',              short: 'Resumo',     icon: '📊' },
+      { id: 'lancamento',    label: 'Lançamento',          short: 'Lançar',     icon: '➕' },
+      { id: 'proventos',     label: 'Proventos',           short: 'Proventos',  icon: '💰' },
+      { id: 'independencia', label: 'Gastos x Dividendos', short: 'Gastos',     icon: '📈' },
+      { id: 'irpf',          label: 'Espelho IRPF',        short: 'IRPF',       icon: '🧾' },
+      { id: 'ativos',        label: 'Ativos',              short: 'Ativos',     icon: '⚙️' }
     ];
     const BROKERS = ['Todas', 'Clear', 'Nubank', 'Avenue', 'Mercado Bitcoin'];
     const BROKER_STYLE = {
@@ -577,7 +560,7 @@
       }
     };
 
-    let state = loadState(), activeTab = 'resumo', activeBroker = 'Todas', charts = {};
+    let state = loadState(), activeTab = 'resumo', activeLancSubtab = 'ativo', activeBroker = 'Todas', charts = {};
     function loadState() { try { const r = localStorage.getItem(STORAGE_KEY); if (r) return JSON.parse(r); } catch (e) {} return JSON.parse(JSON.stringify(SEED)); }
     function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
     function resetData() { localStorage.removeItem(STORAGE_KEY); state = JSON.parse(JSON.stringify(SEED)); activeBroker = 'Todas'; applyTheme(); renderAll(); showToast('Dados restaurados.'); }
@@ -588,7 +571,7 @@
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg; el.classList.remove('hidden');
-      clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+      clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 3200);
     }
     function copyText(text, btn) {
       navigator.clipboard?.writeText(text);
@@ -675,20 +658,45 @@
       saveState(); renderAll(); showToast('Dados baixados do Supabase!');
     }
 
-    // Adicionar Ativo
-    function openAddAtivoModal() {
-      document.getElementById('addTicker').value = '';
-      document.getElementById('addNome').value = '';
-      document.getElementById('addQtd').value = '';
-      document.getElementById('addCusto').value = '0';
-      document.getElementById('addCotacao').value = '0';
-      document.getElementById('addCustoUsd').value = '0';
-      document.getElementById('addFxMedio').value = '5.6776';
-      document.getElementById('addCotacaoUsd').value = '0';
-      toggleAddMoeda();
-      const m = document.getElementById('addAtivoModal'); m.classList.remove('hidden'); m.classList.add('flex');
+    // Subabas de Lançamento
+    function setLancSubtab(sub) {
+      activeLancSubtab = sub;
+      ['ativo', 'provento', 'evento'].forEach(k => {
+        document.getElementById(`lanc-${k}`).classList.toggle('hidden', k !== sub);
+        const btn = document.getElementById(`btnSub-${k}`);
+        btn.className = k === sub
+          ? 'px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold'
+          : 'px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold';
+      });
+      refreshLancSelects();
     }
-    function closeAddAtivoModal() { const m = document.getElementById('addAtivoModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function refreshLancSelects() {
+      const provSel = document.getElementById('provAtivoIdx');
+      if (provSel) {
+        provSel.innerHTML = `<option value="">— Apenas total anual —</option>` +
+          state.ativos.map((a, idx) => `<option value="${idx}">${a.ticker} — ${a.corretora}</option>`).join('');
+      }
+      const ceSel = document.getElementById('ceAtivoIdx');
+      if (ceSel) {
+        ceSel.innerHTML = state.ativos.map((a, idx) => `<option value="${idx}">${a.ticker} — ${a.corretora} (Qtd: ${fmtNum(a.qtd)})</option>`).join('');
+      }
+      if (!document.getElementById('ceDate').value) {
+        document.getElementById('ceDate').value = new Date().toISOString().slice(0, 10);
+      }
+      toggleCorpEventFields();
+      renderEventsHistory();
+    }
+    function renderEventsHistory() {
+      const box = document.getElementById('eventsHistory');
+      if (!box) return;
+      const list = state.eventosCorporativos || [];
+      if (!list.length) { box.textContent = 'Nenhum evento corporativo registrado ainda.'; return; }
+      box.innerHTML = list.slice().reverse().map(ev =>
+        `<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700"><strong>${ev.date} · ${ev.type}</strong> — ${ev.ticker} (${ev.corretora}) ${ev.note ? '· ' + ev.note : ''}</div>`
+      ).join('');
+    }
+
+    // Adicionar Ativo
     function toggleAddMoeda() {
       const isUsd = document.getElementById('addMoeda').value === 'USD';
       document.getElementById('addBrlFields').classList.toggle('hidden', isUsd);
@@ -713,18 +721,10 @@
         cnpj: document.getElementById('addCnpj').value.trim() || '00.000.000/0000-00',
         codigoIrpf: document.getElementById('addCodigoIrpf').value.trim() || '03 / 01'
       });
-      saveState(); closeAddAtivoModal(); renderAll(); showToast('Ativo adicionado!');
+      saveState(); e.target.reset(); toggleAddMoeda(); renderAll(); showToast('Ativo adicionado!');
     }
 
     // Registrar Provento
-    function openProventoModal() {
-      const sel = document.getElementById('provAtivoIdx');
-      sel.innerHTML = `<option value="">— Apenas total anual —</option>` +
-        state.ativos.map((a, idx) => `<option value="${idx}">${a.ticker} — ${a.corretora}</option>`).join('');
-      document.getElementById('provValor').value = '';
-      const m = document.getElementById('proventoModal'); m.classList.remove('hidden'); m.classList.add('flex');
-    }
-    function closeProventoModal() { const m = document.getElementById('proventoModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
     function submitProvento(e) {
       e.preventDefault();
       const ano = String(document.getElementById('provAno').value);
@@ -738,13 +738,12 @@
         const a = state.ativos[parseInt(idxRaw, 10)];
         if (a) a.prov = Number(((a.prov || 0) + valor).toFixed(2));
       }
-      saveState(); closeProventoModal(); renderAll(); showToast(`Provento de ${fmtBRL(valor)} salvo em ${ano}!`);
+      saveState(); document.getElementById('provValor').value = ''; renderAll(); showToast(`Provento de ${fmtBRL(valor)} salvo em ${ano}!`);
     }
 
     // Editar & Excluir Ativo
     function openEditAtivoModal(idx) {
-      const a = state.ativos[idx];
-      if (!a) return;
+      const a = state.ativos[idx]; if (!a) return;
       const isUsd = a.moeda === 'USD';
       document.getElementById('editAtivoIdx').value = idx;
       document.getElementById('editAtivoSubtitle').textContent = `${a.ticker} — ${a.nome}`;
@@ -767,8 +766,7 @@
     function submitEditAtivo(e) {
       e.preventDefault();
       const idx = parseInt(document.getElementById('editAtivoIdx').value, 10);
-      const a = state.ativos[idx];
-      if (!a) return;
+      const a = state.ativos[idx]; if (!a) return;
       a.corretora = document.getElementById('editCorretora').value;
       a.classe = document.getElementById('editClasse').value;
       a.qtd = parseFloat(document.getElementById('editQtd').value) || 0;
@@ -782,11 +780,9 @@
       saveState(); closeEditAtivoModal(); renderAll(); showToast(`Atualizado: ${a.ticker}`);
     }
     async function deleteAtivo(idx) {
-      const a = state.ativos[idx];
-      if (!a) return;
+      const a = state.ativos[idx]; if (!a) return;
       if (!confirm(`Excluir ${a.ticker} (${a.corretora}) das posições abertas?`)) return;
-      state.ativos.splice(idx, 1);
-      saveState(); renderAll();
+      state.ativos.splice(idx, 1); saveState(); renderAll();
       const user = await getSessionUser();
       if (user) {
         const { error } = await sb.from('portfolio_positions').delete()
@@ -797,18 +793,6 @@
     }
 
     // Eventos Corporativos
-    function openCorpEventModal() {
-      const sel = document.getElementById('ceAtivoIdx');
-      sel.innerHTML = state.ativos.map((a, idx) => `<option value="${idx}">${a.ticker} — ${a.corretora} (Qtd: ${fmtNum(a.qtd)})</option>`).join('');
-      document.getElementById('ceDate').value = new Date().toISOString().slice(0, 10);
-      document.getElementById('ceBonusQty').value = '';
-      document.getElementById('ceBonusCost').value = '0';
-      document.getElementById('ceFactor').value = '';
-      document.getElementById('ceNote').value = '';
-      toggleCorpEventFields();
-      const m = document.getElementById('corpEventModal'); m.classList.remove('hidden'); m.classList.add('flex');
-    }
-    function closeCorpEventModal() { const m = document.getElementById('corpEventModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
     function toggleCorpEventFields() {
       const type = document.getElementById('ceType').value;
       document.getElementById('ceBonusFields').classList.toggle('hidden', type !== 'BONUS');
@@ -860,19 +844,20 @@
         state.eventosCorporativos.push({ type, date, ticker: a.ticker, corretora: a.corretora, qtdBaixada: a.qtd, note });
         state.ativos.splice(idx, 1);
       }
-      saveState(); closeCorpEventModal(); renderAll(); showToast(`Evento ${type} aplicado em ${a.ticker}!`);
+      saveState(); renderAll(); showToast(`Evento ${type} aplicado em ${a.ticker}!`);
     }
 
     // Navegação & Renderização
     function renderNav() {
-      document.getElementById('desktopNav').innerHTML = TABS.map(t => `<button onclick="switchTab('${t.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition whitespace-nowrap ${t.id===activeTab?'bg-emerald-600 text-white shadow-sm':'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}">${t.label}</button>`).join('');
-      document.getElementById('mobileBottomNav').innerHTML = TABS.map(t => `<button onclick="switchTab('${t.id}')" class="flex flex-col items-center gap-0.5 px-2.5 py-1 text-[10px] ${t.id===activeTab?'text-emerald-600 dark:text-emerald-400 font-bold':'text-slate-500'}"><span class="text-base">${t.icon}</span><span>${t.short}</span></button>`).join('');
+      document.getElementById('desktopNav').innerHTML = TABS.map(t => `<button onclick="switchTab('${t.id}')" class="px-3 py-2 rounded-xl text-xs font-semibold transition whitespace-nowrap ${t.id===activeTab?'bg-emerald-600 text-white shadow-sm':'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}">${t.label}</button>`).join('');
+      document.getElementById('mobileBottomNav').innerHTML = TABS.map(t => `<button onclick="switchTab('${t.id}')" class="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] ${t.id===activeTab?'text-emerald-600 dark:text-emerald-400 font-bold':'text-slate-500'}"><span class="text-base">${t.icon}</span><span>${t.short}</span></button>`).join('');
     }
     function switchTab(id) {
       activeTab = id;
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${id}`));
       renderNav();
       if (id === 'resumo') renderResumo();
+      if (id === 'lancamento') refreshLancSelects();
       if (id === 'independencia') renderIndependencia();
     }
     function destroyChart(k) { if (charts[k]) { charts[k].destroy(); charts[k] = null; } }
@@ -1041,7 +1026,7 @@
     }
 
     function updateAtivo(idx, field, val) { state.ativos[idx][field] = val; saveState(); renderResumo(); renderIRPF(); showToast(`Atualizado: ${state.ativos[idx].ticker}`); }
-    function renderAll() { renderNav(); renderResumo(); renderProventos(); renderIndependencia(); renderIRPF(); renderAtivos(); }
+    function renderAll() { renderNav(); renderResumo(); renderProventos(); renderIndependencia(); renderIRPF(); renderAtivos(); refreshLancSelects(); }
     window.addEventListener('DOMContentLoaded', async () => { applyTheme(); renderAll(); await getSessionUser(); });
   </script>
 </body>
