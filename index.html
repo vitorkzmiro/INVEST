@@ -85,7 +85,7 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
-          <h2 class="text-sm font-bold mb-1">Evolução do Patrimônio (2020–2026)</h2>
+          <h2 class="text-sm font-bold mb-1">Evolução do Patrimônio (Histórico)</h2>
           <div class="relative h-64 w-full mt-2"><canvas id="chartEvolucao"></canvas></div>
         </div>
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
@@ -542,7 +542,7 @@
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Fo45RlfKPTZOnZYQ8ZkETQ_d3JU0I9b';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_8';
+    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_9';
     const YEARS_AXIS = ['2020','2021','2022','2023','2024','2025','2026'];
     const TABS = [
       { id: 'resumo',        label: 'Resumo',              short: 'Resumo',     icon: '📊' },
@@ -564,6 +564,7 @@
       theme: 'light',
       eventosCorporativos: [],
       historicoLancamentos: [],
+      evolucaoPorAno: {},
       ativos: [
         { ticker: 'Tesouro IPCA+ 2032', nome: 'Tesouro IPCA+ 2032', classe: 'Renda Fixa', corretora: 'Nubank', moeda: 'BRL', qtd: 6.14, custo: 19491.74, custoUsd: 0, fxMedio: 1, cotacao: 3650.00, cotacaoUsd: 0, prov: 0, cnpj: '00.000.000/0000-00', codigoIrpf: '04 / 02' },
         { ticker: 'BBAS3', nome: 'Banco do Brasil S.A.', classe: 'Ação', corretora: 'Nubank', moeda: 'BRL', qtd: 720, custo: 14474.12, custoUsd: 0, fxMedio: 1, cotacao: 26.80, cotacaoUsd: 0, prov: 3816.04, cnpj: '00.000.000/0001-91', codigoIrpf: '03 / 01' },
@@ -620,6 +621,7 @@
           const parsed = JSON.parse(r);
           if (!Array.isArray(parsed.historicoLancamentos)) parsed.historicoLancamentos = [];
           if (!Array.isArray(parsed.eventosCorporativos)) parsed.eventosCorporativos = [];
+          if (!parsed.evolucaoPorAno || typeof parsed.evolucaoPorAno !== 'object') parsed.evolucaoPorAno = {};
           return parsed;
         }
       } catch (e) {}
@@ -631,17 +633,17 @@
     const fmtUSD = v => Number(v || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
     const fmtNum = v => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 5 });
 
+    function addEvolucaoAno(year, deltaVal) {
+      const y = String(year || '').trim();
+      if (!/^\d{4}$/.test(y)) return;
+      if (!state.evolucaoPorAno || typeof state.evolucaoPorAno !== 'object') state.evolucaoPorAno = {};
+      state.evolucaoPorAno[y] = Number(((state.evolucaoPorAno[y] || 0) + (Number(deltaVal) || 0)).toFixed(2));
+    }
+
     function pushLancHistory(category, title, detail) {
       if (!Array.isArray(state.historicoLancamentos)) state.historicoLancamentos = [];
-      state.historicoLancamentos.push({
-        ts: new Date().toLocaleString('pt-BR'),
-        category,
-        title,
-        detail
-      });
-      if (state.historicoLancamentos.length > 300) {
-        state.historicoLancamentos = state.historicoLancamentos.slice(-300);
-      }
+      state.historicoLancamentos.push({ ts: new Date().toLocaleString('pt-BR'), category, title, detail });
+      if (state.historicoLancamentos.length > 300) state.historicoLancamentos = state.historicoLancamentos.slice(-300);
     }
 
     function showToast(msg) {
@@ -772,10 +774,7 @@
       if (!box) return;
       const filter = document.getElementById('histFilterType')?.value || 'ALL';
       const hist = (state.historicoLancamentos || []).filter(item => filter === 'ALL' || item.category === filter);
-      if (!hist.length) {
-        box.textContent = 'Nenhum lançamento registrado nesse filtro ainda.';
-        return;
-      }
+      if (!hist.length) { box.textContent = 'Nenhum lançamento registrado nesse filtro ainda.'; return; }
       const badgeMap = {
         ATIVO: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300',
         PROVENTO: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300',
@@ -794,10 +793,7 @@
     }
     function clearLancHistory() {
       if (!confirm('Limpar o histórico de lançamentos exibido nesta aba?')) return;
-      state.historicoLancamentos = [];
-      saveState();
-      renderLancHistory();
-      showToast('Histórico de lançamentos limpo.');
+      state.historicoLancamentos = []; saveState(); renderLancHistory(); showToast('Histórico de lançamentos limpo.');
     }
 
     // XLS / XLSX / B3 Helpers
@@ -887,6 +883,7 @@
         const unit = parseNumVal(r['preco unitario'] ?? r.preco_unitario ?? r['preco medio'] ?? r.cotacao);
         const valOp = parseNumVal(r['valor da operacao'] ?? r.valor_da_operacao ?? r.custo ?? r.valor) || (qtd * unit);
         const cotacao = unit || (qtd ? valOp / qtd : 0);
+        const ano = parseYearFromDate(r.data || r.ano || '') || '2020';
 
         let idx = state.ativos.findIndex(a => a.ticker === ticker && a.corretora === corretora);
         if (idx < 0) {
@@ -904,11 +901,14 @@
         const a = state.ativos[idx];
         if (isOut) {
           const pmAtual = a.qtd > 0 ? a.custo / a.qtd : 0;
+          const deltaCost = qtd * pmAtual;
           a.qtd = Math.max(0, Number((a.qtd - qtd).toFixed(6)));
-          a.custo = Math.max(0, Number((a.custo - qtd * pmAtual).toFixed(2)));
+          a.custo = Math.max(0, Number((a.custo - deltaCost).toFixed(2)));
+          addEvolucaoAno(ano, -deltaCost);
         } else {
           a.qtd = Number((a.qtd + qtd).toFixed(6));
           a.custo = Number((a.custo + valOp).toFixed(2));
+          addEvolucaoAno(ano, valOp);
         }
         if (cotacao > 0) a.cotacao = Number(cotacao.toFixed(4));
       });
@@ -955,12 +955,9 @@
           const a = state.ativos.find(x => x.ticker === ticker);
           if (a) a.prov = Number(((a.prov || 0) + valor).toFixed(2));
         }
-        provCount++;
-        sumVal += valor;
+        provCount++; sumVal += valor;
       });
-      if (provCount > 0) {
-        pushLancHistory('PROVENTO', `Importação XLS (${file.name})`, `${provCount} proventos · ${fmtBRL(sumVal)}`);
-      }
+      if (provCount > 0) pushLancHistory('PROVENTO', `Importação XLS (${file.name})`, `${provCount} proventos · ${fmtBRL(sumVal)}`);
       saveState(); renderAll();
       const msg = `Proventos B3 importados: ${provCount} lançamentos somados, ${evtCount} bonificações aplicadas.`;
       document.getElementById('xlsStatus').textContent = msg;
@@ -981,22 +978,15 @@
       const qtd = parseFloat(document.getElementById('addQtd').value) || 0;
       const custoBrl = moeda === 'BRL' ? (parseFloat(document.getElementById('addCusto').value) || 0) : 0;
       const custoUsd = moeda === 'USD' ? (parseFloat(document.getElementById('addCustoUsd').value) || 0) : 0;
+      const fx = moeda === 'USD' ? (parseFloat(document.getElementById('addFxMedio').value) || 1) : 1;
       state.ativos.push({
-        ticker,
-        nome: document.getElementById('addNome').value.trim(),
-        classe: document.getElementById('addClasse').value,
-        corretora,
-        moeda,
-        qtd,
-        custo: custoBrl,
-        cotacao: moeda === 'BRL' ? (parseFloat(document.getElementById('addCotacao').value) || 0) : 0,
-        custoUsd,
-        fxMedio: moeda === 'USD' ? (parseFloat(document.getElementById('addFxMedio').value) || 1) : 1,
-        cotacaoUsd: moeda === 'USD' ? (parseFloat(document.getElementById('addCotacaoUsd').value) || 0) : 0,
-        prov: 0,
-        cnpj: document.getElementById('addCnpj').value.trim() || '00.000.000/0000-00',
+        ticker, nome: document.getElementById('addNome').value.trim(), classe: document.getElementById('addClasse').value,
+        corretora, moeda, qtd, custo: custoBrl, cotacao: moeda === 'BRL' ? (parseFloat(document.getElementById('addCotacao').value) || 0) : 0,
+        custoUsd, fxMedio: fx, cotacaoUsd: moeda === 'USD' ? (parseFloat(document.getElementById('addCotacaoUsd').value) || 0) : 0,
+        prov: 0, cnpj: document.getElementById('addCnpj').value.trim() || '00.000.000/0000-00',
         codigoIrpf: document.getElementById('addCodigoIrpf').value.trim() || '03 / 01'
       });
+      addEvolucaoAno(new Date().getFullYear(), moeda === 'USD' ? custoUsd * fx : custoBrl);
       pushLancHistory('ATIVO', `${ticker} (${corretora})`, `Qtd ${fmtNum(qtd)} · Custo ${moeda === 'USD' ? fmtUSD(custoUsd) : fmtBRL(custoBrl)}`);
       saveState(); e.target.reset(); toggleAddMoeda(); renderAll(); showToast('Ativo adicionado!');
     }
@@ -1022,20 +1012,17 @@
     }
     async function deleteProventoYear(year) {
       if (!confirm(`Excluir todos os proventos do ano ${year}?`)) return;
-      delete state.proventosAnuais[year];
-      saveState(); renderAll();
+      delete state.proventosAnuais[year]; saveState(); renderAll();
       const user = await getSessionUser();
       if (user) {
-        const { error } = await sb.from('dividends_yearly').delete()
-          .eq('user_id', user.id).eq('year', Number(year));
+        const { error } = await sb.from('dividends_yearly').delete().eq('user_id', user.id).eq('year', Number(year));
         if (error) return showToast(`Removido local, erro na nuvem: ${error.message}`);
       }
       showToast(`Proventos de ${year} excluídos.`);
     }
     async function clearAllProventos() {
       if (!confirm('Zerar TODOS os proventos de todos os anos (local e na nuvem se logado)?')) return;
-      state.proventosAnuais = {};
-      saveState(); renderAll();
+      state.proventosAnuais = {}; saveState(); renderAll();
       const user = await getSessionUser();
       if (user) {
         const { error } = await sb.from('dividends_yearly').delete().eq('user_id', user.id);
@@ -1248,11 +1235,17 @@
 
       const cc = chartColors();
       destroyChart('evolucao');
+      const evoEntries = Object.entries(state.evolucaoPorAno || {}).sort((a, b) => a[0].localeCompare(b[0]));
+      let accEvo = 0;
+      const evoSeries = evoEntries.map(([y, v]) => { accEvo = Number((accEvo + Number(v || 0)).toFixed(2)); return [y, accEvo]; });
+      const evoLabels = evoSeries.length ? evoSeries.map(x => x[0]) : ['Sem histórico'];
+      const evoValues = evoSeries.length ? evoSeries.map(x => x[1]) : [0];
       charts.evolucao = new Chart(document.getElementById('chartEvolucao'), {
         type: 'bar',
-        data: { labels: YEARS_AXIS, datasets: [{ label: 'Valor Investido', data: [0.16,0.3,0.47,0.65,0.79,0.91,1].map(f => Number((custo*f).toFixed(2))), backgroundColor: '#16a34a', borderRadius: 6 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: cc.text } } } }
+        data: { labels: evoLabels, datasets: [{ label: 'Valor Investido (Acumulado)', data: evoValues, backgroundColor: '#16a34a', borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { labels: { color: cc.text } } } }
       });
+
       destroyChart('provAno');
       const extraYears = Object.keys(state.proventosAnuais || {}).filter(y => !YEARS_AXIS.includes(String(y))).sort();
       const chartYears = [...YEARS_AXIS, ...extraYears];
@@ -1266,16 +1259,10 @@
               const p = state.proventosAnuais[y];
               return p ? Number(((p.div||0) + (p.jcp||0) + (p.fii||0)).toFixed(2)) : 0;
             }),
-            backgroundColor: '#2563eb',
-            borderRadius: 6
+            backgroundColor: '#2563eb', borderRadius: 6
           }]
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: { y: { beginAtZero: true } },
-          plugins: { legend: { labels: { color: cc.text } } }
-        }
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { labels: { color: cc.text } } } }
       });
     }
 
