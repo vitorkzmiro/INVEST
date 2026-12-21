@@ -107,13 +107,14 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <div>
             <h2 class="text-base font-bold">Lançamento</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Central de cadastros: <strong>+ Ativo</strong>, <strong>+ Provento</strong>, <strong>+ Evento</strong> (incluindo Venda) e <strong>Importar XLS/XLSX (B3)</strong>.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Central de cadastros: <strong>+ Ativo</strong>, <strong>+ Provento</strong>, <strong>+ Evento</strong> e <strong>Importar XLS/XLSX (B3)</strong>.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="setLancSubtab('ativo')" id="btnSub-ativo" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">+ Ativo</button>
             <button type="button" onclick="setLancSubtab('provento')" id="btnSub-provento" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">+ Provento</button>
             <button type="button" onclick="setLancSubtab('evento')" id="btnSub-evento" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">+ Evento</button>
             <button type="button" onclick="setLancSubtab('xls')" id="btnSub-xls" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Importar XLS / B3</button>
+            <button type="button" onclick="wipePortfolioZero()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 text-xs font-semibold">Zerar Tudo</button>
           </div>
         </div>
 
@@ -553,7 +554,7 @@
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Fo45RlfKPTZOnZYQ8ZkETQ_d3JU0I9b';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_10';
+    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_11';
     const YEARS_AXIS = ['2020','2021','2022','2023','2024','2025','2026'];
     const TABS = [
       { id: 'resumo',        label: 'Resumo',              short: 'Resumo',     icon: '📊' },
@@ -639,7 +640,30 @@
       return JSON.parse(JSON.stringify(SEED));
     }
     function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
-    function resetData() { localStorage.removeItem(STORAGE_KEY); state = JSON.parse(JSON.stringify(SEED)); activeBroker = 'Todas'; applyTheme(); renderAll(); showToast('Dados restaurados.'); }
+    function resetData() {
+      Object.keys(localStorage).filter(k => k.startsWith('meuir_invest_b3_')).forEach(k => localStorage.removeItem(k));
+      state = JSON.parse(JSON.stringify(SEED));
+      activeBroker = 'Todas';
+      applyTheme(); renderAll(); showToast('Dados restaurados para o SEED.');
+    }
+    async function wipePortfolioZero() {
+      if (!confirm('Zerar posições, evolução histórica, proventos e histórico de lançamentos?')) return;
+      state.ativos = [];
+      state.evolucaoPorAno = {};
+      state.proventosAnuais = {};
+      state.historicoLancamentos = [];
+      state.eventosCorporativos = [];
+      saveState(); renderAll();
+      const user = await getSessionUser();
+      if (user) {
+        await Promise.all([
+          sb.from('portfolio_positions').delete().eq('user_id', user.id),
+          sb.from('dividends_yearly').delete().eq('user_id', user.id)
+        ]);
+      }
+      showToast('Carteira zerada para nova importação.');
+    }
+
     const fmtBRL = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     const fmtUSD = v => Number(v || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
     const fmtNum = v => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 5 });
@@ -1087,7 +1111,9 @@
     async function deleteAtivo(idx) {
       const a = state.ativos[idx]; if (!a) return;
       if (!confirm(`Excluir ${a.ticker} (${a.corretora}) das posições abertas?`)) return;
-      state.ativos.splice(idx, 1); saveState(); renderAll();
+      state.ativos.splice(idx, 1);
+      if (state.ativos.length === 0) state.evolucaoPorAno = {};
+      saveState(); renderAll();
       const user = await getSessionUser();
       if (user) {
         const { error } = await sb.from('portfolio_positions').delete()
@@ -1209,8 +1235,9 @@
         const pmFiscal = a.qtd > 0 ? custoBrl / a.qtd : 0;
         return { ...a, _idx: idx, isUsd, fx, custoBrl, cotacaoBrl, mercado, pmFiscal };
       });
-      const totalMercado = rows.reduce((s, r) => s + r.mercado, 0) || 1;
-      rows.forEach(r => r.pctCarteira = (r.mercado / totalMercado) * 100);
+      const totalMercado = rows.reduce((s, r) => s + r.mercado, 0);
+      const denom = totalMercado || 1;
+      rows.forEach(r => r.pctCarteira = totalMercado > 0 ? (r.mercado / denom) * 100 : 0);
       return { rows, totalMercado };
     }
     function setBroker(b) { activeBroker = (activeBroker === b && b !== 'Todas') ? 'Todas' : b; renderResumo(); }
@@ -1230,7 +1257,7 @@
       document.getElementById('brokerGrid').innerHTML = ['Clear', 'Nubank', 'Avenue', 'Mercado Bitcoin'].map(b => {
         const sub = allPos.filter(r => r.corretora === b);
         const bm = sub.reduce((s, r) => s + r.mercado, 0), bc = sub.reduce((s, r) => s + r.custoBrl, 0);
-        const pct = allPos.length ? (bm / totalMercado) * 100 : 0, st = BROKER_STYLE[b];
+        const pct = totalMercado > 0 ? (bm / totalMercado) * 100 : 0, st = BROKER_STYLE[b];
         return `<button type="button" onclick="setBroker('${b}')" class="text-left p-4 rounded-2xl border-2 transition ${activeBroker===b?`${st.border} bg-slate-50 dark:bg-slate-800/80`:'border-slate-100 dark:border-slate-800'}">
           <div class="flex items-center justify-between mb-2"><span class="text-xs font-bold">${b}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${st.badge}">${pct.toFixed(1)}%</span></div>
           <p class="text-lg font-extrabold">${fmtBRL(bm)}</p>
@@ -1279,7 +1306,7 @@
 
       const cc = chartColors();
       destroyChart('evolucao');
-      const evoEntries = Object.entries(state.evolucaoPorAno || {}).sort((a, b) => a[0].localeCompare(b[0]));
+      const evoEntries = allPos.length ? Object.entries(state.evolucaoPorAno || {}).sort((a, b) => a[0].localeCompare(b[0])) : [];
       let accEvo = 0;
       const evoSeries = evoEntries.map(([y, v]) => { accEvo = Math.max(0, Number((accEvo + Number(v || 0)).toFixed(2))); return [y, accEvo]; });
       const evoLabels = evoSeries.length ? evoSeries.map(x => x[0]) : ['Sem histórico'];
