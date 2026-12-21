@@ -309,8 +309,22 @@
         </div>
       </div>
 
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
-        <h3 class="text-sm font-bold mb-2">Histórico de Eventos Corporativos Registrados</h3>
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold">Histórico de Lançamentos (Ativos, Dividendos e Eventos)</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Registro das inclusões manuais, importações XLS/B3 e eventos corporativos.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <select id="histFilterType" onchange="renderLancHistory()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+              <option value="ALL">Todos</option>
+              <option value="ATIVO">Ativos</option>
+              <option value="PROVENTO">Proventos</option>
+              <option value="EVENTO">Eventos</option>
+            </select>
+            <button type="button" onclick="clearLancHistory()" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Limpar histórico</button>
+          </div>
+        </div>
         <div id="eventsHistory" class="text-xs text-slate-600 dark:text-slate-300 space-y-1.5"></div>
       </div>
     </section>
@@ -528,7 +542,8 @@
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Fo45RlfKPTZOnZYQ8ZkETQ_d3JU0I9b';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_7';
+    const STORAGE_KEY = 'meuir_invest_b3_2020_2026_v3_8';
+    const YEARS_AXIS = ['2020','2021','2022','2023','2024','2025','2026'];
     const TABS = [
       { id: 'resumo',        label: 'Resumo',              short: 'Resumo',     icon: '📊' },
       { id: 'lancamento',    label: 'Lançamento',          short: 'Lançar',     icon: '➕' },
@@ -548,6 +563,7 @@
     const SEED = {
       theme: 'light',
       eventosCorporativos: [],
+      historicoLancamentos: [],
       ativos: [
         { ticker: 'Tesouro IPCA+ 2032', nome: 'Tesouro IPCA+ 2032', classe: 'Renda Fixa', corretora: 'Nubank', moeda: 'BRL', qtd: 6.14, custo: 19491.74, custoUsd: 0, fxMedio: 1, cotacao: 3650.00, cotacaoUsd: 0, prov: 0, cnpj: '00.000.000/0000-00', codigoIrpf: '04 / 02' },
         { ticker: 'BBAS3', nome: 'Banco do Brasil S.A.', classe: 'Ação', corretora: 'Nubank', moeda: 'BRL', qtd: 720, custo: 14474.12, custoUsd: 0, fxMedio: 1, cotacao: 26.80, cotacaoUsd: 0, prov: 3816.04, cnpj: '00.000.000/0001-91', codigoIrpf: '03 / 01' },
@@ -597,12 +613,36 @@
     };
 
     let state = loadState(), activeTab = 'resumo', activeLancSubtab = 'ativo', activeBroker = 'Todas', charts = {};
-    function loadState() { try { const r = localStorage.getItem(STORAGE_KEY); if (r) return JSON.parse(r); } catch (e) {} return JSON.parse(JSON.stringify(SEED)); }
+    function loadState() {
+      try {
+        const r = localStorage.getItem(STORAGE_KEY);
+        if (r) {
+          const parsed = JSON.parse(r);
+          if (!Array.isArray(parsed.historicoLancamentos)) parsed.historicoLancamentos = [];
+          if (!Array.isArray(parsed.eventosCorporativos)) parsed.eventosCorporativos = [];
+          return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(SEED));
+    }
     function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
     function resetData() { localStorage.removeItem(STORAGE_KEY); state = JSON.parse(JSON.stringify(SEED)); activeBroker = 'Todas'; applyTheme(); renderAll(); showToast('Dados restaurados.'); }
     const fmtBRL = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     const fmtUSD = v => Number(v || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
     const fmtNum = v => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 5 });
+
+    function pushLancHistory(category, title, detail) {
+      if (!Array.isArray(state.historicoLancamentos)) state.historicoLancamentos = [];
+      state.historicoLancamentos.push({
+        ts: new Date().toLocaleString('pt-BR'),
+        category,
+        title,
+        detail
+      });
+      if (state.historicoLancamentos.length > 300) {
+        state.historicoLancamentos = state.historicoLancamentos.slice(-300);
+      }
+    }
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -725,16 +765,39 @@
         document.getElementById('ceDate').value = new Date().toISOString().slice(0, 10);
       }
       toggleCorpEventFields();
-      renderEventsHistory();
+      renderLancHistory();
     }
-    function renderEventsHistory() {
+    function renderLancHistory() {
       const box = document.getElementById('eventsHistory');
       if (!box) return;
-      const list = state.eventosCorporativos || [];
-      if (!list.length) { box.textContent = 'Nenhum evento corporativo registrado ainda.'; return; }
-      box.innerHTML = list.slice().reverse().map(ev =>
-        `<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700"><strong>${ev.date} · ${ev.type}</strong> — ${ev.ticker} (${ev.corretora}) ${ev.note ? '· ' + ev.note : ''}</div>`
+      const filter = document.getElementById('histFilterType')?.value || 'ALL';
+      const hist = (state.historicoLancamentos || []).filter(item => filter === 'ALL' || item.category === filter);
+      if (!hist.length) {
+        box.textContent = 'Nenhum lançamento registrado nesse filtro ainda.';
+        return;
+      }
+      const badgeMap = {
+        ATIVO: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300',
+        PROVENTO: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300',
+        EVENTO: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+      };
+      box.innerHTML = hist.slice().reverse().map(ev =>
+        `<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeMap[ev.category] || 'bg-slate-200 text-slate-700'}">${ev.category}</span>
+            <strong class="text-slate-900 dark:text-slate-100">${ev.title}</strong>
+            <span class="text-slate-500 dark:text-slate-400">${ev.detail || ''}</span>
+          </div>
+          <span class="text-[10px] text-slate-400">${ev.ts || ''}</span>
+        </div>`
       ).join('');
+    }
+    function clearLancHistory() {
+      if (!confirm('Limpar o histórico de lançamentos exibido nesta aba?')) return;
+      state.historicoLancamentos = [];
+      saveState();
+      renderLancHistory();
+      showToast('Histórico de lançamentos limpo.');
     }
 
     // XLS / XLSX / B3 Helpers
@@ -849,6 +912,7 @@
         }
         if (cotacao > 0) a.cotacao = Number(cotacao.toFixed(4));
       });
+      pushLancHistory('ATIVO', `Importação XLS (${file.name})`, `${added} novos · ${updated} atualizados`);
       saveState(); renderAll();
       const msg = `Movimentação importada: ${added} novos, ${updated} atualizados.`;
       document.getElementById('xlsStatus').textContent = msg;
@@ -859,7 +923,7 @@
       if (!file) return showToast('Selecione um arquivo XLS, XLSX ou CSV de proventos.');
       const rows = await readSpreadsheetRows(file);
       if (!rows.length) return showToast('Planilha vazia ou sem linhas.');
-      let provCount = 0, evtCount = 0;
+      let provCount = 0, evtCount = 0, sumVal = 0;
       rows.forEach(r => {
         const tipoEv = String(r.movimentacao || r['tipo de evento'] || r.tipo || r.evento || '').toLowerCase();
         const ano = String(r.ano || parseYearFromDate(r.data || r.pagamento || r['data de pagamento'] || '') || '');
@@ -872,7 +936,9 @@
           const a = state.ativos.find(x => x.ticker === ticker && x.corretora === corretora) || state.ativos.find(x => x.ticker === ticker);
           if (a && bQty > 0) {
             a.qtd = Number((a.qtd + bQty).toFixed(6));
-            state.eventosCorporativos.push({ type: 'BONUS', date: ano ? `${ano}-12-31` : new Date().toISOString().slice(0,10), ticker: a.ticker, corretora: a.corretora, qtd: bQty, custo: valor, note: 'Importado B3' });
+            const dt = ano ? `${ano}-12-31` : new Date().toISOString().slice(0,10);
+            state.eventosCorporativos.push({ type: 'BONUS', date: dt, ticker: a.ticker, corretora: a.corretora, qtd: bQty, custo: valor, note: 'Importado B3' });
+            pushLancHistory('EVENTO', `Bonificação ${a.ticker} (${a.corretora})`, `+${fmtNum(bQty)} cotas · ${file.name}`);
             evtCount++;
           }
           return;
@@ -890,7 +956,11 @@
           if (a) a.prov = Number(((a.prov || 0) + valor).toFixed(2));
         }
         provCount++;
+        sumVal += valor;
       });
+      if (provCount > 0) {
+        pushLancHistory('PROVENTO', `Importação XLS (${file.name})`, `${provCount} proventos · ${fmtBRL(sumVal)}`);
+      }
       saveState(); renderAll();
       const msg = `Proventos B3 importados: ${provCount} lançamentos somados, ${evtCount} bonificações aplicadas.`;
       document.getElementById('xlsStatus').textContent = msg;
@@ -906,22 +976,28 @@
     function submitAddAtivo(e) {
       e.preventDefault();
       const moeda = document.getElementById('addMoeda').value;
+      const ticker = document.getElementById('addTicker').value.trim().toUpperCase();
+      const corretora = document.getElementById('addCorretora').value;
+      const qtd = parseFloat(document.getElementById('addQtd').value) || 0;
+      const custoBrl = moeda === 'BRL' ? (parseFloat(document.getElementById('addCusto').value) || 0) : 0;
+      const custoUsd = moeda === 'USD' ? (parseFloat(document.getElementById('addCustoUsd').value) || 0) : 0;
       state.ativos.push({
-        ticker: document.getElementById('addTicker').value.trim().toUpperCase(),
+        ticker,
         nome: document.getElementById('addNome').value.trim(),
         classe: document.getElementById('addClasse').value,
-        corretora: document.getElementById('addCorretora').value,
+        corretora,
         moeda,
-        qtd: parseFloat(document.getElementById('addQtd').value) || 0,
-        custo: moeda === 'BRL' ? (parseFloat(document.getElementById('addCusto').value) || 0) : 0,
+        qtd,
+        custo: custoBrl,
         cotacao: moeda === 'BRL' ? (parseFloat(document.getElementById('addCotacao').value) || 0) : 0,
-        custoUsd: moeda === 'USD' ? (parseFloat(document.getElementById('addCustoUsd').value) || 0) : 0,
+        custoUsd,
         fxMedio: moeda === 'USD' ? (parseFloat(document.getElementById('addFxMedio').value) || 1) : 1,
         cotacaoUsd: moeda === 'USD' ? (parseFloat(document.getElementById('addCotacaoUsd').value) || 0) : 0,
         prov: 0,
         cnpj: document.getElementById('addCnpj').value.trim() || '00.000.000/0000-00',
         codigoIrpf: document.getElementById('addCodigoIrpf').value.trim() || '03 / 01'
       });
+      pushLancHistory('ATIVO', `${ticker} (${corretora})`, `Qtd ${fmtNum(qtd)} · Custo ${moeda === 'USD' ? fmtUSD(custoUsd) : fmtBRL(custoBrl)}`);
       saveState(); e.target.reset(); toggleAddMoeda(); renderAll(); showToast('Ativo adicionado!');
     }
 
@@ -935,10 +1011,13 @@
       if (valor <= 0) return showToast('Informe um valor válido.');
       if (!state.proventosAnuais[ano]) state.proventosAnuais[ano] = { div: 0, jcp: 0, fii: 0 };
       state.proventosAnuais[ano][tipo] = Number(((state.proventosAnuais[ano][tipo] || 0) + valor).toFixed(2));
+      let ativoTag = 'Total anual';
       if (idxRaw !== '') {
         const a = state.ativos[parseInt(idxRaw, 10)];
-        if (a) a.prov = Number(((a.prov || 0) + valor).toFixed(2));
+        if (a) { a.prov = Number(((a.prov || 0) + valor).toFixed(2)); ativoTag = `${a.ticker} (${a.corretora})`; }
       }
+      const tipoLabel = tipo === 'div' ? 'Dividendo' : tipo === 'jcp' ? 'JCP' : 'Rendimento FII';
+      pushLancHistory('PROVENTO', `${tipoLabel} ${ano}`, `${ativoTag} · ${fmtBRL(valor)}`);
       saveState(); document.getElementById('provValor').value = ''; renderAll(); showToast(`Provento de ${fmtBRL(valor)} salvo em ${ano}!`);
     }
     async function deleteProventoYear(year) {
@@ -1059,13 +1138,16 @@
         if (a.moeda === 'USD') a.custoUsd = Number(((a.custoUsd || 0) + bCost / (a.fxMedio || 1)).toFixed(2));
         else a.custo = Number(((a.custo || 0) + bCost).toFixed(2));
         state.eventosCorporativos.push({ type, date, ticker: a.ticker, corretora: a.corretora, qtd: bQty, custo: bCost, note });
+        pushLancHistory('EVENTO', `${type} ${a.ticker} (${a.corretora})`, `${date} · +${fmtNum(bQty)} cotas${note ? ' · ' + note : ''}`);
       } else if (type === 'SPLIT' || type === 'MERGE') {
         const f = parseFloat(document.getElementById('ceFactor').value) || 0;
         if (f <= 0) return showToast('Informe um fator válido.');
         a.qtd = Number((type === 'SPLIT' ? a.qtd * f : a.qtd / f).toFixed(6));
         state.eventosCorporativos.push({ type, date, ticker: a.ticker, corretora: a.corretora, fator: f, note });
+        pushLancHistory('EVENTO', `${type} ${a.ticker} (${a.corretora})`, `${date} · fator ${f}${note ? ' · ' + note : ''}`);
       } else if (type === 'WRITE_OFF') {
         state.eventosCorporativos.push({ type, date, ticker: a.ticker, corretora: a.corretora, qtdBaixada: a.qtd, note });
+        pushLancHistory('EVENTO', `${type} ${a.ticker} (${a.corretora})`, `${date} · baixa ${fmtNum(a.qtd)}${note ? ' · ' + note : ''}`);
         state.ativos.splice(idx, 1);
       }
       saveState(); renderAll(); showToast(`Evento ${type} aplicado em ${a.ticker}!`);
@@ -1110,7 +1192,7 @@
       if (provLabel) provLabel.textContent = fmtBRL(totProvAll);
 
       document.getElementById('brokerPills').innerHTML = BROKERS.map(b => {
-        const subM = b === 'Todas' ? totalMercado : allPos.filter(r => r.corretora === b).reduce((s, r) => s + r.mercado, 0);
+        const subM = b === 'Todas' ? allPos.reduce((s, r) => s + r.mercado, 0) : allPos.filter(r => r.corretora === b).reduce((s, r) => s + r.mercado, 0);
         const active = b === activeBroker;
         return `<button onclick="setBroker('${b}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition whitespace-nowrap ${active?'bg-slate-900 text-white dark:bg-emerald-600 border-slate-900':'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'}">${b} · ${fmtBRL(subM)}</button>`;
       }).join('');
@@ -1168,15 +1250,32 @@
       destroyChart('evolucao');
       charts.evolucao = new Chart(document.getElementById('chartEvolucao'), {
         type: 'bar',
-        data: { labels: ['2020','2021','2022','2023','2024','2025','2026'], datasets: [{ label: 'Valor Investido', data: [0.16,0.3,0.47,0.65,0.79,0.91,1].map(f => Number((custo*f).toFixed(2))), backgroundColor: '#16a34a', borderRadius: 6 }] },
+        data: { labels: YEARS_AXIS, datasets: [{ label: 'Valor Investido', data: [0.16,0.3,0.47,0.65,0.79,0.91,1].map(f => Number((custo*f).toFixed(2))), backgroundColor: '#16a34a', borderRadius: 6 }] },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: cc.text } } } }
       });
       destroyChart('provAno');
-      const pYears = Object.keys(state.proventosAnuais);
+      const extraYears = Object.keys(state.proventosAnuais || {}).filter(y => !YEARS_AXIS.includes(String(y))).sort();
+      const chartYears = [...YEARS_AXIS, ...extraYears];
       charts.provAno = new Chart(document.getElementById('chartProventosAno'), {
         type: 'bar',
-        data: { labels: pYears, datasets: [{ label: 'Proventos (Origem)', data: pYears.map(y => state.proventosAnuais[y].div + state.proventosAnuais[y].jcp + state.proventosAnuais[y].fii), backgroundColor: '#2563eb', borderRadius: 6 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: cc.text } } } }
+        data: {
+          labels: chartYears,
+          datasets: [{
+            label: 'Proventos (Origem)',
+            data: chartYears.map(y => {
+              const p = state.proventosAnuais[y];
+              return p ? Number(((p.div||0) + (p.jcp||0) + (p.fii||0)).toFixed(2)) : 0;
+            }),
+            backgroundColor: '#2563eb',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true } },
+          plugins: { legend: { labels: { color: cc.text } } }
+        }
       });
     }
 
